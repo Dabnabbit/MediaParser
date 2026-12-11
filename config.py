@@ -11,8 +11,11 @@ from zoneinfo import ZoneInfo
 
 # Base directories using pathlib
 BASE_DIR = Path(__file__).parent.absolute()
-INSTANCE_DIR = BASE_DIR / 'instance'
-STORAGE_DIR = BASE_DIR / 'storage'
+# MEDIAPARSER_DATA_DIR moves the database, task queue and storage tree out of
+# the checkout (used by the browser smoke test to run against scratch data).
+DATA_DIR = Path(os.environ['MEDIAPARSER_DATA_DIR']).absolute() if os.environ.get('MEDIAPARSER_DATA_DIR') else BASE_DIR
+INSTANCE_DIR = DATA_DIR / 'instance'
+STORAGE_DIR = DATA_DIR / 'storage'
 
 
 class Config:

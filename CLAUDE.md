@@ -1,22 +1,14 @@
 # MediaParser Project Context
 
-## CRITICAL: Correct Working Directory
+## Where the project lives
 
-**Always use `/home/dab/Projects/MediaParser` for all file operations.**
+The working copy is `/home/dab/Projects/MediaParser` on Fathom (LXC 105, `192.168.50.114`).
+The checkout at the same path on Maelstrom (WSL) and `/mnt/d/Work/Scripts/MediaParser` are
+old copies: do not edit them.
 
-Do NOT use `/mnt/d/Work/Scripts/MediaParser` - this is a separate Windows mount that is NOT where Flask/Huey run from.
-
-### Why This Matters
-- Flask runs from `/home/dab/Projects/MediaParser`
-- Huey workers run from `/home/dab/Projects/MediaParser`
-- Edits to `/mnt/d/...` will NOT be picked up by the running services
-
-### Verification
-If unsure, check where services are running:
-```bash
-pgrep -af huey_consumer  # Shows Huey's working directory
-pgrep -af flask          # Shows Flask's working directory
-```
+- Remotes: `local` is Gitea (`gitea.lan`, the normal remote, all branches); `origin` is GitHub
+  (`main` only; a push to GitHub `main` builds and publishes the Docker image).
+- The container is shared with other projects; check before starting heavy parallel work.
 
 ## Running Services
 
@@ -85,7 +77,7 @@ packages, launches `--standalone`. Passes flags through (e.g. `./quickstart.sh -
 - Returns same `{"worker_alive": true/false}` shape in both modes
 
 ## Environment
-- **Platform:** WSL2 (Ubuntu) - migrated from Windows
+- **Platform:** Ubuntu 24.04 in an LXC on Fathom (moved from WSL2 on 2026-12-10)
 - **Python:** 3.12 with venv at `.venv/`
 - **System deps:** exiftool, ffmpeg, libmagic (installed by `quickstart.sh` or Dockerfile)
 - **Docker:** Production deployment via Docker (two-service compose: web + worker)
@@ -107,7 +99,27 @@ All tunable constants are configurable via env vars with safe defaults. See `.en
 | `EXACT_THRESHOLD` | 5 | Hamming distance for exact duplicate detection |
 | `SIMILAR_THRESHOLD` | 16 | Hamming distance for similar detection |
 | `SQLITE_BUSY_TIMEOUT_MS` | 5000 | SQLite busy timeout (milliseconds) |
+| `MEDIAPARSER_DATA_DIR` | unset | Folder holding `instance/` (database, task queue) and `storage/` instead of the checkout |
 | `MEDIAPARSER_DEBUG` | unset | Set to `1` to enable the destructive debug endpoints (clear database/storage) |
+
+## Testing
+
+```bash
+.venv/bin/python -m pytest -q     # unit/integration tests (some call the real ExifTool)
+scripts/e2e.sh                    # browser smoke test: upload, review, open viewer
+scripts/e2e.sh run other.mjs      # another script from scripts/e2e/
+scripts/e2e.sh start | stop       # leave the scratch app running on :5057 for manual checks
+```
+
+`scripts/e2e.sh` starts the app from `.venv` with `MEDIAPARSER_DATA_DIR=e2e-out/data` (wiped on
+each start), so the dev database is never touched. The browser is the Playwright 1.65 server
+already on this host (container `playwright-fathom`, `ws://127.0.0.1:3210/`); the client library
+is `/root/pw-browser/node_modules/playwright-core`, run with `/opt/node/bin/node`. Screenshots
+go to `e2e-out/shots/`. Samples: `tests/e2e-samples/` (synthetic); `TestImages/` (real photos,
+git-ignored).
+
+When a pytest run gates a commit, do not pipe it through `tail` in an `&&` chain: the pipe
+hides the failure.
 
 ## Behaviour worth knowing (2026-12 audit remediation)
 - **Timestamps** are stored as naive UTC. Export filenames, year folders and EXIF dates

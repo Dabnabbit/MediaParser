@@ -247,3 +247,16 @@ pause/resume, video + HEIC.
 - TestImages/ (55 MB, git-ignored) was NOT copied; it is only on Maelstrom.
 - Gitea default branch may not be `main` (first branch pushed); set it in repo settings.
 - Update CLAUDE.md "Environment" (still says WSL2) after the move is confirmed.
+
+### Fathom setup finished (2026-12-11)
+- Installed `python3.12-venv` and `libimage-exiftool-perl` (12.76); `.venv` built; 205 passed here.
+- `MEDIAPARSER_DATA_DIR` (config.py, huey_config.py): moves `instance/` and `storage/` out of the
+  checkout. Default unchanged.
+- `scripts/fathom-e2e.sh` -> `scripts/e2e.sh`: runs locally from `.venv` with scratch data in
+  `e2e-out/data`; no ssh, rsync or Docker. `smoke.mjs` takes `E2E_URL`/`E2E_OUT`/`E2E_SAMPLES`.
+  Smoke run passes (3 duplicate groups, viewer opens, no console errors or failed requests).
+- Samples copied to `tests/e2e-samples/`. `TestImages/` is present on Fathom after all.
+- Gitea default branch is `main`. CLAUDE.md updated for Fathom.
+- Old session's leftovers removed: `mediaparser-test` container and image, `/root/mediaparser-test`,
+  `/root/mediaparser-e2e`, `/root/mediaparser-test-samples`.
+- Nothing from this section is committed yet.

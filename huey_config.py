@@ -22,7 +22,9 @@ logging.basicConfig(
 logging.getLogger('sqlalchemy.engine').setLevel(logging.WARNING)
 
 # Database path for Huey queue (separate from app database)
-HUEY_DB_PATH = Path(__file__).parent / 'instance' / 'huey_queue.db'
+# Follows MEDIAPARSER_DATA_DIR like config.py does.
+_DATA_DIR = Path(os.environ.get('MEDIAPARSER_DATA_DIR') or Path(__file__).parent).absolute()
+HUEY_DB_PATH = _DATA_DIR / 'instance' / 'huey_queue.db'
 
 # Ensure instance directory exists
 HUEY_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
