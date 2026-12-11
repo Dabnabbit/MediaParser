@@ -201,3 +201,17 @@ NEXT: read the three inventory files in full, then build new mockups (canvas) th
 every capability: badges, group hue, selection model + toolbar, size slider, tile-as-viewer,
 3 viewer layouts, per-mode actions, date chooser, tags, file-count bar, chips for
 discarded/failed, confirm dialogs, settings.
+
+### Round 2 mockups (2026-12-10, awaiting user feedback)
+Canvas page "Round 2: nothing lost" (same link): R2Grid (duplicates stage), R2ViewerDupes,
+R2ViewerDates. Dark style. Keeps: file-count bar [Reviewed|Unreviewed|Similar|Dupes] with
+padlocks + striping, Discarded/Failed chips outside, breadcrumb, 3-zone selection pill, H/M/L
+chips (eye + menu), tag input, size slider, badges (conf letter, star, group glyph in group
+hue), group border + halo, selected state, video overlay, tile-as-viewer over dimmed grid,
+Compare/Carousel/Fullscreen toggle, per-mode actions, date chooser, tags in panel.
+ADDITIONS shown (not in app today): date under each tile; stage banner surfacing the existing
+"Auto-resolve HIGH" bulk action as the primary step action; keyboard keys on viewer actions
+(K/N/D/Enter); "kept copy inherits dates" note.
+NOT yet drawn: Similar stage (Keep All), Compare and Fullscreen layouts, Reviewed/Discarded/
+Failed modes, upload/processing/export states, settings, confirm dialogs, light theme.
+Generator scripts were inline (not saved); board sources are on the canvas.
