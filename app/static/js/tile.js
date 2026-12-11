@@ -178,7 +178,7 @@ class Tile {
         const showDuplicate = !!file.is_duplicate && mode !== 'similar';
         let duplicateBadge = '';
         if (showDuplicate) {
-            duplicateBadge = `<span class="thumb-badge duplicate" title="Duplicate group">&#x29C9;</span>`;
+            duplicateBadge = `<span class="thumb-badge duplicate" title="Duplicate group">${icon('copies')}</span>`;
         }
 
         // Similar badge — hidden in duplicates mode (not actionable yet)
@@ -187,14 +187,14 @@ class Tile {
         let similarBadge = '';
         if (showSimilar) {
             const typeLabel = file.similar_group_type || 'similar';
-            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">&#x2248;</span>`;
+            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">${icon('similar')}</span>`;
         }
 
         // Recommended badge — shown in duplicate/similar modes for the best file
         const showRecommended = !!file.is_recommended && (mode === 'duplicates' || mode === 'similar');
         let recommendedBadge = '';
         if (showRecommended) {
-            recommendedBadge = `<span class="thumb-badge recommended" title="Recommended to keep">&#x2605;</span>`;
+            recommendedBadge = `<span class="thumb-badge recommended" title="Recommended to keep">${icon('star')}</span>`;
         }
 
         return `
@@ -205,9 +205,9 @@ class Tile {
                         ${recommendedBadge}
                         ${duplicateBadge}
                         ${similarBadge}
-                        ${isReviewed ? '<span class="thumb-badge reviewed">&#10003;</span>' : ''}
+                        ${isReviewed ? `<span class="thumb-badge reviewed">${icon('check')}</span>` : ''}
                         ${isFailed ? '<span class="thumb-badge failed">&#10007;</span>' : ''}
-                        ${isDiscarded ? '<span class="thumb-badge discarded">&#x1F5D1;</span>' : ''}
+                        ${isDiscarded ? `<span class="thumb-badge discarded">${icon('trash')}</span>` : ''}
                     </div>
                     <label class="thumb-checkbox" title="Select file">
                         <input type="checkbox" data-file-id="${file.id}" ${this.selected ? 'checked' : ''}>
@@ -220,7 +220,7 @@ class Tile {
                      src="${imgSrc}"
                      alt="${this.escapeHtml(file.original_filename)}"
                      draggable="false">
-                ${isVideo ? '<div class="video-play-overlay"><span class="play-icon">&#9654;</span></div>' : ''}
+                ${isVideo ? `<div class="video-play-overlay"><span class="play-icon">${icon('play')}</span></div>` : ''}
             </div>
             <div class="thumbnail-date">${Tile.formatDate(file)}</div>
             <div class="thumbnail-filename">${this.escapeHtml(file.original_filename)}</div>
@@ -502,20 +502,20 @@ class Tile {
         const showDuplicate = !!file.is_duplicate && mode !== 'similar';
         let duplicateBadge = '';
         if (showDuplicate) {
-            duplicateBadge = `<span class="thumb-badge duplicate" title="Duplicate group">&#x29C9;</span>`;
+            duplicateBadge = `<span class="thumb-badge duplicate" title="Duplicate group">${icon('copies')}</span>`;
         }
 
         const showSimilar = !!file.is_similar && mode !== 'duplicates';
         let similarBadge = '';
         if (showSimilar) {
             const typeLabel = file.similar_group_type || 'similar';
-            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">&#x2248;</span>`;
+            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">${icon('similar')}</span>`;
         }
 
         const showRecommended = !!file.is_recommended && (mode === 'duplicates' || mode === 'similar');
         let recommendedBadge = '';
         if (showRecommended) {
-            recommendedBadge = `<span class="thumb-badge recommended" title="Recommended to keep">&#x2605;</span>`;
+            recommendedBadge = `<span class="thumb-badge recommended" title="Recommended to keep">${icon('star')}</span>`;
         }
 
         badgesContainer.innerHTML = `
@@ -525,9 +525,9 @@ class Tile {
                     ${recommendedBadge}
                     ${duplicateBadge}
                     ${similarBadge}
-                    ${isReviewed ? '<span class="thumb-badge reviewed">&#10003;</span>' : ''}
+                    ${isReviewed ? `<span class="thumb-badge reviewed">${icon('check')}</span>` : ''}
                     ${isFailed ? '<span class="thumb-badge failed">&#10007;</span>' : ''}
-                    ${isDiscarded ? '<span class="thumb-badge discarded">&#x1F5D1;</span>' : ''}
+                    ${isDiscarded ? `<span class="thumb-badge discarded">${icon('trash')}</span>` : ''}
                 </div>
                 <label class="thumb-checkbox" title="Select file">
                     <input type="checkbox" data-file-id="${file.id}" ${this.selected ? 'checked' : ''}>
@@ -542,7 +542,7 @@ class Tile {
         if (isVideo && !overlay && mediaContent) {
             overlay = document.createElement('div');
             overlay.className = 'video-play-overlay';
-            overlay.innerHTML = '<span class="play-icon">&#9654;</span>';
+            overlay.innerHTML = `<span class="play-icon">${icon('play')}</span>`;
             mediaContent.appendChild(overlay);
         } else if (!isVideo && overlay) {
             overlay.remove();

@@ -27,7 +27,7 @@ class ViewportDetailsPanel {
         this.panel.innerHTML = `
             <header class="vp-panel-header">
                 <h3 id="vp-filename" class="vp-filename">File details</h3>
-                <button class="vp-panel-close" title="Close panel">&times;</button>
+                <button class="vp-panel-close" title="Close panel">${icon('close')}</button>
             </header>
             <div class="vp-panel-content">
                 <!-- File info section -->

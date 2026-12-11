@@ -108,7 +108,7 @@ window.showModal = function(options) {
         header.appendChild(h3);
         const closeBtn = document.createElement('button');
         closeBtn.className = 'modal-close';
-        closeBtn.innerHTML = '&times;';
+        closeBtn.innerHTML = icon('close');
         closeBtn.setAttribute('aria-label', 'Close');
         header.appendChild(closeBtn);
 

@@ -332,13 +332,13 @@ class ResultsHandler {
         // Badge background comes from CSS vars (--duplicate-color / --similar-color)
         let duplicateBadge = '';
         if (showDuplicate) {
-            duplicateBadge = `<span class="thumb-badge duplicate" title="Click to select duplicate group">&#x29C9;</span>`;
+            duplicateBadge = `<span class="thumb-badge duplicate" title="Click to select duplicate group">${icon('copies')}</span>`;
         }
 
         let similarBadge = '';
         if (showSimilar) {
             const typeLabel = file.similar_group_type || 'similar';
-            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">&#x2248;</span>`;
+            similarBadge = `<span class="thumb-badge similar" title="Similar group (${typeLabel})">${icon('similar')}</span>`;
         }
 
         thumb.innerHTML = `
@@ -348,9 +348,9 @@ class ResultsHandler {
                         ${isFailed ? '' : `<span class="thumb-badge ${confidenceClass}">${confidenceLabel}</span>`}
                         ${duplicateBadge}
                         ${similarBadge}
-                        ${isReviewed ? '<span class="thumb-badge reviewed">&#10003;</span>' : ''}
+                        ${isReviewed ? `<span class="thumb-badge reviewed">${icon('check')}</span>` : ''}
                         ${isFailed ? '<span class="thumb-badge failed">&#10007;</span>' : ''}
-                        ${isDiscarded ? '<span class="thumb-badge discarded">&#x1F5D1;</span>' : ''}
+                        ${isDiscarded ? `<span class="thumb-badge discarded">${icon('trash')}</span>` : ''}
                     </div>
                     <label class="thumb-checkbox" title="Select file">
                         <input type="checkbox" data-file-id="${file.id}">
@@ -363,7 +363,7 @@ class ResultsHandler {
                      src="/static/img/placeholder.svg"
                      alt="${file.original_filename}"
                      title="${file.original_filename}&#10;${dateStr}&#10;${file.file_size_bytes ? this.formatFileSize(file.file_size_bytes) : ''}">
-                ${isVideo ? '<div class="video-play-overlay"><span class="play-icon">&#9654;</span></div>' : ''}
+                ${isVideo ? `<div class="video-play-overlay"><span class="play-icon">${icon('play')}</span></div>` : ''}
             </div>
             <div class="thumbnail-filename">${file.original_filename}</div>
         `;

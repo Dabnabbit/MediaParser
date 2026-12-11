@@ -346,3 +346,10 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   date written: add to the old-timestamp check.
 - Windows portable build is no longer blocked on hardware: the user said Maelstrom can be used
   for Windows-specific build work (dev stays on Fathom).
+- Icon set done: `app/static/js/icons.js` (`icon(name)` for JS templates, `data-icon="name"` in
+  HTML). Replaced the Unicode glyphs in tiles, stage bar, chips, modals, tags, panel, settings
+  close. Left: the reset arrow in settings (`&#x21BA;`), text arrows in key hints.
+  Light theme of the whole walkthrough also checked (no errors; similar grid, selection, settings
+  looked at). REMAINING on the overhaul: selection + viewer state into the store, ES modules, fold
+  the "Round 2" override sections into the base CSS; checks of paused, failed files, HEIC, narrow
+  widths, stage menus open.

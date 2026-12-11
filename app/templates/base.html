@@ -21,6 +21,7 @@
 
     <!-- Modal system (must load before other JS that calls showModal/showToast) -->
     <!-- Shared state store (must load before the handlers that bind to it) -->
+    <script src="{{ url_for('static', filename='js/icons.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/store.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/modal.js') }}" defer></script>
     <!-- Core JavaScript modules -->
@@ -62,7 +63,7 @@
     <aside class="settings-drawer" id="settings-drawer" role="dialog" aria-label="Settings">
         <div class="settings-drawer-header">
             <h2 class="settings-drawer-title">Settings</h2>
-            <button type="button" class="settings-drawer-close" id="settings-drawer-close" aria-label="Close settings">&times;</button>
+            <button type="button" class="settings-drawer-close" id="settings-drawer-close" aria-label="Close settings" data-icon="close"></button>
         </div>
         <div class="settings-drawer-body">
             <div class="settings-form">

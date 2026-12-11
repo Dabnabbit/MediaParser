@@ -103,30 +103,30 @@
                 <!-- Layer 3: Mode segments (review phase) -->
                 <div class="mode-segments" id="mode-segments">
                     <button class="mode-segment" data-mode="unreviewed" title="Files needing review">
-                        <span class="seg-icon">&#x25CB;</span>
+                        <span class="seg-icon" data-icon="circle"></span>
                         <span class="seg-label">Unreviewed</span>
                         <span class="seg-count" data-count="unreviewed">0</span>
-                        <span class="seg-chevron">&#9662;</span>
+                        <span class="seg-chevron" data-icon="chevron"></span>
                     </button>
                     <button class="mode-segment" data-mode="similar" title="Perceptually similar">
-                        <span class="seg-icon">&#x2248;</span>
+                        <span class="seg-icon" data-icon="similar"></span>
                         <span class="seg-label">Similar</span>
                         <span class="seg-count" data-count="similar">0</span>
-                        <span class="seg-chevron">&#9662;</span>
+                        <span class="seg-chevron" data-icon="chevron"></span>
                     </button>
                     <button class="mode-segment" data-mode="duplicates" title="Duplicate groups">
-                        <span class="seg-icon">&#x29C9;</span>
+                        <span class="seg-icon" data-icon="copies"></span>
                         <span class="seg-label">Dupes</span>
                         <span class="seg-count" data-count="duplicates">0</span>
-                        <span class="seg-chevron">&#9662;</span>
+                        <span class="seg-chevron" data-icon="chevron"></span>
                     </button>
                 </div>
                 <!-- Layer 4: Reviewed overlay (grows from left over segments) -->
                 <button class="reviewed-overlay seg-empty" id="reviewed-overlay" data-mode="reviewed" title="Reviewed files">
-                    <span class="seg-icon">&#x2713;</span>
+                    <span class="seg-icon" data-icon="check"></span>
                     <span class="seg-label">Reviewed</span>
                     <span class="seg-count" data-count="reviewed">0</span>
-                    <span class="seg-chevron">&#9662;</span>
+                    <span class="seg-chevron" data-icon="chevron"></span>
                 </button>
                 <!-- Layer 5: Export fill (amber, grows over reviewed during export) -->
                 <div class="progress-fill export-fill" id="export-fill"></div>
@@ -157,7 +157,7 @@
                     <span class="chip-label">discarded</span>
                 </span>
                 <span class="chip-zone chip-zone-menu">
-                    <span class="chip-chevron">&#9662;</span>
+                    <span class="chip-chevron" data-icon="chevron"></span>
                 </span>
             </button>
         </div>
@@ -165,7 +165,7 @@
 
     <!-- Finalize Complete Card -->
     <div class="finalize-complete" id="finalize-complete" style="display: none;">
-        <div class="finalize-icon">&#x2713;</div>
+        <div class="finalize-icon" data-icon="check"></div>
         <h3>Export Complete</h3>
         <p class="finalize-path"><code id="finalize-output-path"></code></p>
         <button type="button" class="btn btn-primary" id="download-output-btn">Download ZIP</button>
@@ -193,7 +193,7 @@
                             <span class="chip-count" id="ab-selection-count">0 total</span>
                         </span>
                         <span class="chip-zone chip-zone-menu">
-                            <span class="chip-chevron">&#9662;</span>
+                            <span class="chip-chevron" data-icon="chevron"></span>
                         </span>
                     </button>
                     <div class="split-dropdown" id="ab-actions-dropdown">
@@ -244,7 +244,7 @@
                             <span class="chip-count" data-count="high">0</span>
                         </span>
                         <span class="chip-zone chip-zone-menu">
-                            <span class="chip-chevron">&#9662;</span>
+                            <span class="chip-chevron" data-icon="chevron"></span>
                         </span>
                     </button>
                     <button class="filter-chip chip-empty" data-filter="medium">
@@ -260,7 +260,7 @@
                             <span class="chip-count" data-count="medium">0</span>
                         </span>
                         <span class="chip-zone chip-zone-menu">
-                            <span class="chip-chevron">&#9662;</span>
+                            <span class="chip-chevron" data-icon="chevron"></span>
                         </span>
                     </button>
                     <button class="filter-chip chip-empty" data-filter="low">
@@ -276,7 +276,7 @@
                             <span class="chip-count" data-count="low">0</span>
                         </span>
                         <span class="chip-zone chip-zone-menu">
-                            <span class="chip-chevron">&#9662;</span>
+                            <span class="chip-chevron" data-icon="chevron"></span>
                         </span>
                     </button>
                 </div>

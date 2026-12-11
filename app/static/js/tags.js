@@ -269,7 +269,7 @@ class TagsHandler {
             const removeBtn = document.createElement('button');
             removeBtn.className = 'tag-remove';
             removeBtn.title = 'Remove tag';
-            removeBtn.innerHTML = '&times;';
+            removeBtn.innerHTML = icon('close');
             removeBtn.addEventListener('click', () => this.removeTag(tagName));
 
             pill.appendChild(removeBtn);

@@ -3440,3 +3440,12 @@ body.viewport-active .action-bar {
 body.viewport-active .stage-banner {
     visibility: hidden;
 }
+
+/* Inline SVG icons (icons.js): 1em square, coloured by the text colour */
+.icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex: none;
+}
