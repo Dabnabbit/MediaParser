@@ -169,17 +169,3 @@ def generate_thumbnail(
     except Exception as e:
         logger.error(f"Thumbnail generation failed for {source_path}: {e}")
         return None
-
-
-def get_thumbnail_path(thumb_dir: Path | str, file_id: int) -> Optional[Path]:
-    """Get path to existing thumbnail for a file.
-
-    Args:
-        thumb_dir: Thumbnail directory
-        file_id: File database ID
-
-    Returns:
-        Path if thumbnail exists, None otherwise
-    """
-    thumb_path = Path(thumb_dir) / f"{file_id}_thumb.jpg"
-    return thumb_path if thumb_path.exists() else None

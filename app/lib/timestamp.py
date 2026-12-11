@@ -146,27 +146,3 @@ def convert_str_to_datetime(
         return dt.astimezone(timezone.utc)
     except (ValueError, OverflowError):
         return None
-
-
-def extract_datetime_from_filename_sources(
-    filename: str,
-    default_tz: str = 'UTC'
-) -> tuple[Optional[datetime], str]:
-    """
-    Extract datetime and report source.
-
-    Returns:
-        Tuple of (datetime or None, source string)
-        source is one of: 'filename_datetime', 'filename_date', 'none'
-    """
-    dt = get_datetime_from_name(filename, default_tz)
-    if dt is None:
-        return None, 'none'
-
-    # Check if we found time or just date
-    date_check = re.search(VALID_DATE_REGEX, filename)
-    if date_check:
-        time_check = re.search(VALID_TIME_REGEX, filename[date_check.span()[1]:])
-        if time_check:
-            return dt, 'filename_datetime'
-    return dt, 'filename_date'

@@ -64,13 +64,10 @@
     <script src="{{ url_for('static', filename='js/selection-actions.js') }}" defer></script>
     <!-- Viewport details (depends on ViewportController) -->
     <script src="{{ url_for('static', filename='js/viewport-details.js') }}" defer></script>
-    <script src="{{ url_for('static', filename='js/examination.js') }}" defer></script>
     <!-- Timestamp and tags -->
     <script src="{{ url_for('static', filename='js/vendor/chrono.min.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/timestamp.js') }}" defer></script>
     <script src="{{ url_for('static', filename='js/tags.js') }}" defer></script>
-    <!-- Viewport debug toolkit (no-op until called from console) -->
-    <script src="{{ url_for('static', filename='js/debug-viewport.js') }}" defer></script>
     {% block extra_js %}{% endblock %}
 
     <!-- Settings Drawer -->

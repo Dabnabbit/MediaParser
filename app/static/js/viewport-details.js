@@ -375,8 +375,7 @@ class ViewportDetailsPanel {
         }
 
         // Quality info
-        const isRecommended = file.is_recommended ||
-            (window.examinationDataService?.getRecommendedId() === file.id);
+        const isRecommended = !!file.is_recommended;
 
         if (isRecommended) {
             this.elements.duplicateQuality.innerHTML =

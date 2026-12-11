@@ -50,6 +50,7 @@ docker compose up -d
 | `--standalone` | Embed Huey consumer as daemon threads (single process) |
 | `--no-browser` | Don't auto-open browser (standalone only) |
 | `--port PORT` | Listen port (default: 5000) |
+| `--host HOST` | Bind address (default: 127.0.0.1). There is no login; use `0.0.0.0` only on a trusted network |
 
 Without `--standalone`, behavior is identical to before (debug on, reloader on,
 no embedded consumer). `gunicorn run:app` still works — argparse only runs
@@ -106,6 +107,24 @@ All tunable constants are configurable via env vars with safe defaults. See `.en
 | `EXACT_THRESHOLD` | 5 | Hamming distance for exact duplicate detection |
 | `SIMILAR_THRESHOLD` | 16 | Hamming distance for similar detection |
 | `SQLITE_BUSY_TIMEOUT_MS` | 5000 | SQLite busy timeout (milliseconds) |
+
+| `MEDIAPARSER_DEBUG` | unset | Set to `1` to enable the destructive debug endpoints (clear database/storage) |
+
+## Behaviour worth knowing (2026-12 audit remediation)
+- **Timestamps** are stored as naive UTC. Export filenames, year folders and EXIF dates
+  are written in the configured zone (Settings timezone, else `TIMEZONE`); the API sends
+  `+00:00`. Helpers live in `app/lib/tz.py`.
+- **Uploads** are stored as `storage/uploads/job_<id>/u<index>_<safe name>`; the real
+  filename and the browser's relative path stay in the DB. Files are served by ID at
+  `/api/files/<id>/content` (there is no `/uploads/<path>` route).
+- **Jobs**: tasks are not auto-retried; a task only starts a PENDING/RUNNING job; the
+  newest task owns a job via the `job_<id>_runner` Setting.
+- **Finalize** only removes its own job's working files. "Delete sources" removes a
+  server-path original only if its exported copy exists.
+- **HEIC** needs `pillow-heif` (in `requirements.txt`).
+- **Tests**: never point at `instance/mediaparser.db`. Use the `app` fixture or
+  `create_app(config_overrides=...)`, and monkeypatch `app.tasks.get_app` for tasks.
+- Remaining work is tracked in `.planning/AUDIT-LEDGER.md`.
 
 ## Current Development Focus
 - All 8 GSD phases complete (v1 milestone)

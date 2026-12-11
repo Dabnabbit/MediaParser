@@ -70,19 +70,28 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
   manual pass: upload (files, folder picker, folder drop), grid, viewport
   full-res + video, discard/keep flows, bulk review, export + finalize.
 
-## Phase 5 — cleanup  [TODO]
-- [ ] Remove `examination.js`, `debug-viewport.js`, legacy renderer in
-      `results.js:298-377`, unused methods, stale element IDs
-- [ ] Remove dead Python: `write_timestamps`, `write_tags_to_file`,
-      `get_thumbnail_path`, `extract_datetime_from_filename_sources`,
-      `get_best_datetime`/`get_file_type` if unused, legacy pagination and
-      `group_by`, `auto-confirm-high`, `Duplicate` model write path, `retry_count`
-- [ ] Collapse COUNT queries in `/api/jobs/<id>/files`
-- [ ] `build-windows.py` uses committed `exiftool_files/` (Windows test needed)
-- [ ] `Job.query.get` legacy call in finalize; `tempfile.mktemp` gone already
-- [ ] chown root-owned `examination.js`, `viewport.css` (needs sudo; user)
-- [ ] Update CLAUDE.md / PROJECT.md for changed behaviour
-- [ ] Route/task test coverage for remaining untested endpoints
+## Phase 5 — cleanup  [PARTLY DONE, chore/phase5-cleanup]
+- [x] Removed `examination.js`, `debug-viewport.js` (and their script tags)
+- [x] Removed dead Python: `write_timestamps`, `write_tags_to_file`, `get_best_datetime`,
+      `get_file_type`, `get_thumbnail_path`, `extract_datetime_from_filename_sources`
+- [x] `Job.query.get` legacy call replaced
+- [x] CLAUDE.md updated for changed behaviour
+- [ ] `results.js` `createThumbnailElement` legacy fallback (still called at one site;
+      confirm in a browser that the TileManager path always runs before deleting)
+- [ ] Unused JS methods (Tile.wrap/create/fromElement, selectDuplicateGroup, navigateToNext,
+      getVisibleConfidence, updateFiles, setAllPositions, preloadFullRes, isIndexInRange,
+      allowRecycling, getTileAtIndex, hideDetailsPanel) and stale IDs (`#summary-errors`,
+      `#timestamp-sources-container`, `#tags-container`): remove after a browser pass
+- [ ] Legacy pagination + `group_by` in `get_job_files`, `auto-confirm-high`, `/failed`
+      endpoint, `Duplicate` model, `Job.retry_count` (model changes need a migration)
+- [ ] Collapse COUNT queries in `/api/jobs/<id>/files`; use `_apply_mode_filter` there
+- [ ] Windows build: SourceForge URL for ExifTool 13.50 is a 404. The committed
+      `exiftool_files/` (13.27) has `perl.exe` + `exiftool.pl` but NO `exiftool.exe`
+      launcher, which `launcher.py` and pyexiftool expect. Options: commit the launcher
+      exe next to it, or point EXIFTOOL_PATH at a tested wrapper. Must be done and
+      tested on Windows; not attempted here.
+- [ ] chown root-owned `app/static/css/viewport.css` (needs sudo; user)
+- [ ] Items deferred from Phase 4 (see above)
 
 ## Phase 6 — visual overhaul  [TODO, needs user to pick a direction]
 - [ ] 2-3 static HTML mockups (upload, grid, viewport) for user to choose
