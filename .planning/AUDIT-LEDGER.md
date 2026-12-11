@@ -428,3 +428,16 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   phase4 1c463db, phase5 3729148, windows-build f6ab46c, phase6-visual 9f79ee4). GitHub `main`
   (origin) was NOT pushed: that publishes the Docker image and needs the user's go-ahead.
   New work: branch from `main`. Maelstrom's worktree and zip were left alone.
+- GitHub `main` pushed 2026-12-11 (user: "sure try it out"): e935433; the Docker image workflow
+  finished with success in 2m43s. The image on GHCR is current again (HEIC included).
+- Windows from Fathom (2026-12-11): `scripts/build-windows.py` runs on Fathom (zip in ~20 s).
+  `scripts/e2e-windows.sh` builds, copies the zip to Maelstrom (`ssh maelstrom`,
+  `%LOCALAPPDATA%\MediaParser-e2e`), starts `MediaParser.bat --no-browser --port 5077` there, and
+  runs the browser scripts against it through an SSH tunnel with Fathom's Playwright. Full run:
+  1m45s; smoke, check-odd-files (HEIC thumbnail on Windows), flow-duplicates, flow-banner,
+  check-selection, check-view-modes all pass with no console errors. This closes "UI not opened
+  in a Windows browser" as far as rendering through the Windows server goes; the browser itself
+  is still Fathom's Chromium, so Edge/Windows-font rendering and the double-click start
+  (`MediaParser.bat` opening the default browser) remain unseen.
+  Note: closing the SSH session does not stop the app on Windows; the script stops processes whose
+  path is under `MediaParser-e2e`.

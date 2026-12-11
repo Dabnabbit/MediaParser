@@ -110,7 +110,14 @@ All tunable constants are configurable via env vars with safe defaults. See `.en
 scripts/e2e.sh                    # browser smoke test: upload, review, open viewer
 scripts/e2e.sh run other.mjs      # another script from scripts/e2e/
 scripts/e2e.sh start | stop       # leave the scratch app running on :5057 for manual checks
+scripts/e2e-windows.sh            # build the Windows zip here, run it on Maelstrom, test it from here
 ```
+
+`scripts/e2e-windows.sh` is how Windows work is done from Fathom: `scripts/build-windows.py` is a
+cross-build (about 20 s here), the zip is copied to `%LOCALAPPDATA%\MediaParser-e2e` on Maelstrom
+over `ssh maelstrom`, started there, and the same browser scripts run against it through an SSH
+tunnel on port 5077. `start` leaves it running for manual checks; `stop` ends it. Set `WIN_HOST`
+to use another Windows machine.
 
 `scripts/e2e.sh` starts the app from `.venv` with `MEDIAPARSER_DATA_DIR=e2e-out/data` (wiped on
 each start), so the dev database is never touched. The browser is the Playwright 1.65 server
