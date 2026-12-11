@@ -567,12 +567,26 @@ class Tile {
      */
     getFullResSrc() {
         if (!this.file) return '/static/img/placeholder.svg';
-        // Videos can't display in <img> — use the extracted preview frame
-        if (this.file.mime_type?.startsWith('video/') && this.file.thumbnail_path) {
-            return '/' + this.file.thumbnail_path.replace('_thumb.jpg', '_preview.jpg');
+        // Videos and HEIC can't display in <img> — use the generated JPEG preview
+        if (this.usesPreviewImage()) {
+            if (this.file.thumbnail_path) {
+                return '/' + this.file.thumbnail_path.replace('_thumb.jpg', '_preview.jpg');
+            }
+            return this.getThumbnailSrc();
         }
-        if (this.file.original_path) return `/uploads/${this.file.original_path}`;
+        // Originals are served by ID (works for uploads and server-path imports)
+        if (this.file.id) return `/api/files/${this.file.id}/content`;
         return this.getThumbnailSrc();
+    }
+
+    /**
+     * True when the browser cannot show the original in an <img>
+     */
+    usesPreviewImage() {
+        const mime = this.file?.mime_type || '';
+        const name = (this.file?.original_filename || '').toLowerCase();
+        return mime.startsWith('video/') || mime === 'image/heic' || mime === 'image/heif'
+            || name.endsWith('.heic') || name.endsWith('.heif');
     }
 
     /**
@@ -593,10 +607,8 @@ class Tile {
      * Escape HTML special characters
      */
     escapeHtml(text) {
-        if (!text) return '';
-        const div = document.createElement('div');
-        div.textContent = text;
-        return div.innerHTML;
+        // Shared helper also escapes quotes, which matters inside attributes
+        return window.escapeHtml(text);
     }
 
     /**

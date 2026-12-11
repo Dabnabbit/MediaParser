@@ -19,7 +19,8 @@
      * Get the video source URL for a file
      */
     function getVideoSrc(file) {
-        if (file.original_path) return `/uploads/${file.original_path}`;
+        // Served by ID with range support, so seeking works
+        if (file.id) return `/api/files/${file.id}/content`;
         return null;
     }
 
