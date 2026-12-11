@@ -215,3 +215,19 @@ ADDITIONS shown (not in app today): date under each tile; stage banner surfacing
 NOT yet drawn: Similar stage (Keep All), Compare and Fullscreen layouts, Reviewed/Discarded/
 Failed modes, upload/processing/export states, settings, confirm dialogs, light theme.
 Generator scripts were inline (not saved); board sources are on the canvas.
+
+### Browser testing on Fathom (2026-12-10) — WORKING
+`scripts/fathom-e2e.sh` syncs the repo to Fathom, builds a test image, runs the app on :5057
+with a scratch DB and drives it through the Playwright server already on Fathom (:3210).
+Sample files: /root/mediaparser-test-samples (synthetic JPEGs incl. 2 exact copies + 1 resized
+copy + a .txt). The smoke script expects that folder; it is NOT created by the script yet.
+First real run (smoke.mjs): upload -> process -> review bar OK; 3 duplicate groups, badges,
+group colours, padlocked/striped Unreviewed, viewer opens, full-res by ID loads at 1200px,
+"Recommended to keep" shows; no console errors.
+Seen in screenshots, to look at: "Keep This, Discard Others" renders pale grey (looks
+disabled; btn-success style?); next tile is partly hidden behind the details panel; panel tag
+input placeholder is cut off; elapsed shows "0s".
+NEXT browser checks: keep/discard flows + confirm dialogs, stage unlock (padlock, sound N/A),
+Similar stage, Unreviewed date chooser + Confirm & Next order, Save Date, selection model,
+bulk menus, tagging, folder drop, export + finalize, stopped export returning to review,
+pause/resume, video + HEIC.

@@ -41,3 +41,4 @@ env/
 build/
 dist/
 .build-cache/
+e2e-out/

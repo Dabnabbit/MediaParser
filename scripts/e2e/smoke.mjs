@@ -1,0 +1,36 @@
+import { chromium } from '/root/pw-browser/node_modules/playwright-core/index.mjs';
+import fs from 'fs';
+const out = '/root/mediaparser-e2e/out'; fs.mkdirSync(out, { recursive: true });
+const S = '/root/mediaparser-test-samples';
+const browser = await chromium.connect('ws://127.0.0.1:3210/');
+const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+const errors = [], failed = [];
+page.on('console', m => { if (m.type() === 'error') errors.push(m.text().slice(0, 200)); });
+page.on('pageerror', e => errors.push('PAGEERROR ' + String(e).slice(0, 200)));
+page.on('response', r => { if (r.status() >= 400) failed.push(r.status() + ' ' + r.url().replace('http://127.0.0.1:5057', '')); });
+const R = {};
+await page.goto('http://127.0.0.1:5057/');
+await page.screenshot({ path: `${out}/01-idle.png` });
+const files = fs.readdirSync(S).map(n => ({ name: n, mimeType: n.endsWith('.txt') ? 'text/plain' : 'image/jpeg', buffer: fs.readFileSync(`${S}/${n}`) }));
+await page.setInputFiles('#file-input', files);
+await page.waitForSelector('#workflow-track[data-state="review"]', { timeout: 90000 });
+await page.waitForTimeout(2500);
+const counts = () => page.$$eval('[data-count]', els => Object.fromEntries(els.map(e => [e.dataset.count, e.textContent.trim()])));
+R.counts = await counts();
+R.mode = await page.evaluate(() => window.filterHandler?.getCurrentMode());
+R.locked = await page.$$eval('.mode-segment.locked', els => els.map(e => e.dataset.mode));
+R.tiles = await page.$$eval('#unified-grid .thumbnail', els => els.map(e => ({ id: e.dataset.fileId, badges: [...e.querySelectorAll('.thumb-badge')].map(b => b.className.replace('thumb-badge', '').trim()), thumbOk: (e.querySelector('img')?.naturalWidth || 0) > 0 })));
+await page.screenshot({ path: `${out}/02-review.png` });
+// open viewer on first tile (double click)
+await page.dblclick('#unified-grid .thumbnail');
+await page.waitForTimeout(2500);
+R.viewer = await page.evaluate(() => {
+  const vc = window.selectionHandler?.viewportController;
+  const t = document.querySelector('.thumbnail.vp-current, .thumbnail[data-vp-pos="current"], .thumbnail.viewport-current');
+  const imgs = [...document.querySelectorAll('#unified-grid .thumbnail img')].filter(i => i.src.includes('/api/files/')).map(i => ({ src: new URL(i.src).pathname, w: i.naturalWidth }));
+  return { active: !!vc?.isActive, nav: vc?.navigationFiles?.length, viewMode: vc?.viewMode, fullResImgs: imgs.slice(0, 4), panelButtons: [...document.querySelectorAll('.vp-action')].map(b => b.textContent.trim()) };
+});
+await page.screenshot({ path: `${out}/03-viewer.png` });
+R.errors = errors; R.failed = [...new Set(failed)];
+console.log(JSON.stringify(R, null, 1));
+await browser.close();
