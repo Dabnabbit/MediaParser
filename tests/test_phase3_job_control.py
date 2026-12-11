@@ -1,5 +1,6 @@
 """Tests for job control: start guards, pause/cancel/halt, single runner."""
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -33,6 +34,17 @@ def make_import_job(count, tmp_path, status=None):
     db.session.add(job)
     db.session.commit()
     return job.id
+
+
+def working(path):
+    """A successful result after a short, realistic amount of work.
+
+    Instant fake processing makes the task commit progress in a tight loop,
+    which starves the other connection that is trying to write the pause or
+    cancel. Real files take far longer than this.
+    """
+    time.sleep(0.01)
+    return ok_result(path)
 
 
 def ok_result(path):
@@ -150,7 +162,7 @@ class TestImportRun:
             if first:
                 # The user hits pause/cancel while the first file is processing
                 set_status_from_thread(app, job_id, target)
-            return ok_result(path)
+            return working(path)
 
         monkeypatch.setattr(tasks_env, 'process_single_file', processor)
         job_id = make_import_job(40, tmp_path)
@@ -178,7 +190,7 @@ class TestImportRun:
                 first = len(seen) == 1
             if first:
                 set_status_from_thread(app, job_id, JobStatus.PAUSED)
-            return ok_result(path)
+            return working(path)
 
         monkeypatch.setattr(tasks_env, 'process_single_file', processor)
         job_id = make_import_job(30, tmp_path)
@@ -259,7 +271,7 @@ class TestSingleRunner:
                     Setting.query.filter_by(key=f'job_{job_id}_runner').update({'value': 'newer-task'})
                     db.session.commit()
                     db.session.remove()
-            return ok_result(path)
+            return working(path)
 
         monkeypatch.setattr(tasks_env, 'process_single_file', processor)
         job_id = make_import_job(40, tmp_path)

@@ -98,3 +98,7 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
 - Dev DB was emptied by the old test fixtures; copy kept at
   `instance/mediaparser.pre-recovery-20261210.db` (user has not asked for recovery).
 - Docker image not rebuilt since `pillow-heif` was added.
+- Phase 3 follow-up note: with near-instant per-file work the task commits progress in a
+  tight loop and can starve the web process's pause/cancel write (SQLite busy
+  retry is not fair). Not seen with real files; tests use a 10ms fake. If it
+  shows up in practice, commit progress less often.
