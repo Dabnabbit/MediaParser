@@ -137,6 +137,13 @@ hides the failure.
   `create_app(config_overrides=...)`, and monkeypatch `app.tasks.get_app` for tasks.
 - Remaining work is tracked in `.planning/AUDIT-LEDGER.md`.
 
+## Frontend conventions (Round 2, 2026-12)
+- Colours, fonts and radii come from the token block at the top of `app/static/css/main.css`.
+  Light and dark only. Accent (amber) is for the primary action; selection and focus are blue.
+- Shared state lives in `app/static/js/store.js` (`window.appStore`). Bind a handler field to it
+  rather than keeping a second copy.
+- The top bar (title, steps, stats, gear) is inside `#job-section` in `index.html`.
+
 ## Current Development Focus
 - All 8 GSD phases complete (v1 milestone)
 - Docker deployment complete (Dockerfile, docker-compose.yml, GHCR via GitHub Actions)

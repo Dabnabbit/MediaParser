@@ -1263,6 +1263,9 @@ class ViewportDetailsPanel {
     }
 }
 
+// The panel follows the workflow mode; FilterHandler is the one that changes it.
+appStore.bindReadOnly(ViewportDetailsPanel.prototype, 'currentMode', 'mode');
+
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

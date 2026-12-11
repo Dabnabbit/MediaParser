@@ -8,6 +8,15 @@
  * Load order: viewport-core.js → viewport-animation.js → viewport-navigation.js → viewport-ui.js
  */
 
+/**
+ * Bottom edge of the header + file-count bar: where the viewer's stage starts.
+ */
+window.getViewportTop = function() {
+    const bar = document.getElementById('job-progress');
+    const bottom = bar ? bar.getBoundingClientRect().bottom : 0;
+    return Math.max(0, Math.round(bottom));
+};
+
 class ViewportController {
     // View modes — ordered by center image size (small → medium → large)
     // Carousel is the default mode on enter
@@ -114,6 +123,8 @@ class ViewportController {
         this.isActive = true;
         document.body.classList.add('viewport-active');
         const container = this.tileManager.container;
+        // The viewer opens below the header and the file-count bar, which stay usable
+        document.documentElement.style.setProperty('--vp-top', `${window.getViewportTop()}px`);
         container.classList.add('viewport-mode');
 
         // Create UI elements

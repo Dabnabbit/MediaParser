@@ -25,8 +25,8 @@
         // Close button
         this.closeButton = document.createElement('button');
         this.closeButton.className = 'viewport-close';
-        this.closeButton.innerHTML = '&times;';
-        this.closeButton.title = 'Close (Escape)';
+        this.closeButton.innerHTML = 'Back to grid <kbd>Esc</kbd>';
+        this.closeButton.title = 'Back to grid (Escape)';
         this.closeButton.addEventListener('click', () => this.exit());
         document.body.appendChild(this.closeButton);
 
@@ -40,6 +40,7 @@
                     <rect x="9" y="6" width="6" height="12" rx="1"/>
                     <rect x="16" y="6" width="6" height="12" rx="1"/>
                 </svg>
+                <span>Compare</span>
             </button>
             <button class="viewport-mode-btn active" data-mode="carousel" title="Carousel view (V)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -47,12 +48,14 @@
                     <rect x="2" y="7" width="4" height="10" rx="1" opacity="0.5"/>
                     <rect x="18" y="7" width="4" height="10" rx="1" opacity="0.5"/>
                 </svg>
+                <span>Carousel</span>
             </button>
             <button class="viewport-mode-btn" data-mode="fullscreen" title="Fullscreen view (V)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="3" y="3" width="18" height="18" rx="2"/>
                     <path d="M3 3l18 18M21 3l-18 18" opacity="0.3"/>
                 </svg>
+                <span>Fullscreen</span>
             </button>
         `;
         this.modeToggle.addEventListener('click', (e) => {
@@ -88,11 +91,10 @@
         this.hints = document.createElement('div');
         this.hints.className = 'viewport-hints';
         this.hints.innerHTML = `
-            <span class="viewport-hint"><kbd>&larr;</kbd> Prev</span>
-            <span class="viewport-hint"><kbd>&rarr;</kbd> Next</span>
-            <span class="viewport-hint"><kbd>V</kbd> View</span>
-            <span class="viewport-hint"><kbd>Space</kbd> Details</span>
-            <span class="viewport-hint"><kbd>Esc</kbd> Close</span>
+            <span class="viewport-hint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move</span>
+            <span class="viewport-hint"><kbd>V</kbd> view</span>
+            <span class="viewport-hint"><kbd>Space</kbd> panel</span>
+            <span class="viewport-hint"><kbd>Esc</kbd> close</span>
         `;
         document.body.appendChild(this.hints);
     };

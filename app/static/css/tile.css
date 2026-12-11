@@ -64,48 +64,52 @@
 
 /* Confidence badges */
 .tile-badge.confidence-high {
-    background: var(--color-high, #22c55e);
+    background: var(--color-high);
+    color: var(--color-on-high);
 }
 
 .tile-badge.confidence-medium {
-    background: var(--color-medium, #f59e0b);
-    color: #000;
+    background: var(--color-medium);
+    color: var(--color-on-medium);
     text-shadow: none;
 }
 
 .tile-badge.confidence-low {
-    background: var(--color-low, #ef4444);
+    background: var(--color-low);
+    color: var(--color-on-low);
 }
 
 .tile-badge.confidence-none {
-    background: var(--color-text-muted, #6b7280);
+    background: var(--scrim-strong);
 }
 
 /* Status badges */
 .tile-badge.reviewed {
-    background: var(--color-high, #22c55e);
+    background: var(--color-high);
+    color: var(--color-on-high);
 }
 
 .tile-badge.failed {
-    background: var(--color-low, #ef4444);
+    background: var(--color-low);
+    color: var(--color-on-low);
 }
 
 .tile-badge.discarded {
-    background: var(--color-danger, #dc2626);
+    background: var(--scrim-strong);
 }
 
 .tile-badge.duplicate {
-    background: var(--duplicate-color, hsl(45, 90%, 50%));
-    color: #000;
+    background: var(--duplicate-color, var(--group-hue-3));
+    color: var(--on-photo);
     text-shadow: none;
 }
 
 .tile-badge.similar {
-    background: var(--similar-color, hsl(210, 75%, 50%));
+    background: var(--similar-color, var(--group-hue-4));
 }
 
 .tile-badge.media-video {
-    background: var(--color-info, #3b82f6);
+    background: var(--scrim-strong);
 }
 
 /* Badge hover effects */
@@ -162,8 +166,8 @@
 }
 
 .tile-checkbox input:checked ~ .checkmark {
-    background: var(--color-primary, #3b82f6);
-    border-color: var(--color-primary, #3b82f6);
+    background: var(--color-select);
+    border-color: var(--color-select);
 }
 
 .tile-checkbox input:checked ~ .checkmark::after {
@@ -180,8 +184,8 @@
     left: 0;
     right: 0;
     padding: var(--badge-gap) calc(var(--badge-gap) * 1.5);
-    background: linear-gradient(transparent, rgba(0, 0, 0, 0.8));
-    color: white;
+    background: var(--photo-fade);
+    color: var(--on-photo);
     font-size: var(--badge-font);
     white-space: nowrap;
     overflow: hidden;

@@ -471,6 +471,9 @@ class ResultsHandler {
 
 }
 
+// The job under review is shared with FilterHandler through the app store.
+appStore.bind(ResultsHandler.prototype, 'jobId', 'reviewJobId');
+
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => {

@@ -12,6 +12,7 @@
     <!-- Job Header (breadcrumb left, controls right) -->
     <div class="job-header" id="job-header">
         <div class="job-header-left">
+            <h1 class="app-title">MediaParser</h1>
             <div class="workflow-phases" id="workflow-phases">
                 <span class="phase active" data-phase="upload">Upload</span>
                 <span class="phase-sep">&mdash;</span>
@@ -49,34 +50,6 @@
                 <span class="summary-pill" id="summary-time-pill"><span class="pill-value" id="summary-time">0:00</span></span>
                 <span class="summary-pill"><span class="pill-value" id="summary-total">0</span> <span class="pill-label">files</span></span>
                 <span class="summary-pill summary-pill-ok"><span class="pill-value" id="summary-success">0</span> <span class="pill-label">ok</span></span>
-                <button class="filter-chip summary-chip summary-chip-failed" id="indicator-failed" data-mode="failed" style="display: none;" title="View failed files">
-                    <span class="chip-zone chip-zone-icon">
-                        <svg class="chip-icon-svg" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-                            <circle cx="8" cy="8" r="6"/>
-                            <path d="M6 6l4 4M10 6l-4 4"/>
-                        </svg>
-                    </span>
-                    <span class="chip-zone chip-zone-info">
-                        <span class="chip-count" data-count="failed">0</span>
-                        <span class="chip-label">failed</span>
-                    </span>
-                </button>
-                <button class="filter-chip summary-chip summary-chip-discarded" id="indicator-discarded" data-mode="discarded" style="display: none;" title="View discarded files">
-                    <span class="chip-zone chip-zone-icon">
-                        <svg class="chip-icon-svg" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M2 4h12"/>
-                            <path d="M5.5 4V2.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5V4"/>
-                            <path d="M3 4l1 10h8l1-10"/>
-                        </svg>
-                    </span>
-                    <span class="chip-zone chip-zone-info">
-                        <span class="chip-count" data-count="discards">0</span>
-                        <span class="chip-label">discarded</span>
-                    </span>
-                    <span class="chip-zone chip-zone-menu">
-                        <span class="chip-chevron">&#9662;</span>
-                    </span>
-                </button>
             </div>
         </div>
         <div class="job-header-right">
@@ -84,6 +57,12 @@
                 <button type="button" class="btn btn-secondary btn-sm" id="pause-btn" data-action="pause">Pause</button>
                 <button type="button" class="btn btn-danger btn-sm" id="cancel-btn">Cancel</button>
             </div>
+            <button type="button" class="settings-gear-btn" id="settings-gear-btn" title="Settings" aria-label="Open settings">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
         </div>
     </div>
 
@@ -152,6 +131,35 @@
                 <!-- Layer 5: Export fill (amber, grows over reviewed during export) -->
                 <div class="progress-fill export-fill" id="export-fill"></div>
             </div>
+            <!-- Outside the bar: files that left the workflow -->
+            <button class="filter-chip summary-chip summary-chip-failed" id="indicator-failed" data-mode="failed" style="display: none;" title="View failed files">
+                <span class="chip-zone chip-zone-icon">
+                    <svg class="chip-icon-svg" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+                        <circle cx="8" cy="8" r="6"/>
+                        <path d="M6 6l4 4M10 6l-4 4"/>
+                    </svg>
+                </span>
+                <span class="chip-zone chip-zone-info">
+                    <span class="chip-count" data-count="failed">0</span>
+                    <span class="chip-label">failed</span>
+                </span>
+            </button>
+            <button class="filter-chip summary-chip summary-chip-discarded" id="indicator-discarded" data-mode="discarded" style="display: none;" title="View discarded files">
+                <span class="chip-zone chip-zone-icon">
+                    <svg class="chip-icon-svg" viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M2 4h12"/>
+                        <path d="M5.5 4V2.5a.5.5 0 0 1 .5-.5h4a.5.5 0 0 1 .5.5V4"/>
+                        <path d="M3 4l1 10h8l1-10"/>
+                    </svg>
+                </span>
+                <span class="chip-zone chip-zone-info">
+                    <span class="chip-count" data-count="discards">0</span>
+                    <span class="chip-label">discarded</span>
+                </span>
+                <span class="chip-zone chip-zone-menu">
+                    <span class="chip-chevron">&#9662;</span>
+                </span>
+            </button>
         </div>
     </div>
 

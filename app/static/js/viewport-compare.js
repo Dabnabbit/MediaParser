@@ -29,10 +29,14 @@
     proto._getCompareViewportBounds = function() {
         const container = this.tileManager.container;
         const hasDetails = container.classList.contains('with-details');
-        const detailsWidth = hasDetails ? 380 : 0;
+        const detailsWidth = hasDetails ? 360 : 0;
         const padding = 24; // edge padding each side
+        // The stage starts under the header and the file-count bar, and leaves
+        // room for the viewer's own toolbar row.
+        const top = (window.getViewportTop ? window.getViewportTop() : 0) + 48;
         const W = window.innerWidth - detailsWidth - padding * 2;
-        const H = window.innerHeight - padding * 2;
+        const H = window.innerHeight - top - padding * 2;
+        this._compareTop = top;
         return { W: Math.max(W, 200), H: Math.max(H, 200), padding };
     };
 
@@ -125,7 +129,7 @@
             const el = tile.element;
             el.style.position = 'fixed';
             el.style.left = `${padding + pos.left}px`;
-            el.style.top = `${padding + pos.top}px`;
+            el.style.top = `${(this._compareTop || 0) + padding + pos.top}px`;
             el.style.width = `${pos.width}px`;
             el.style.height = `${pos.height}px`;
             el.style.transform = 'none';

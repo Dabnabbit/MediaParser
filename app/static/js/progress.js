@@ -169,7 +169,7 @@ class ProgressHandler {
                 if (this.cancelBtn) {
                     this.cancelBtn.style.display = 'inline-block';
                     this.cancelBtn.textContent = 'New';
-                    this.cancelBtn.className = 'btn btn-primary btn-sm';
+                    this.cancelBtn.className = 'btn btn-secondary btn-sm';
                 }
             } else if (state === 'processing') {
                 this.jobControls.style.display = 'flex';

@@ -260,3 +260,52 @@ pause/resume, video + HEIC.
 - Old session's leftovers removed: `mediaparser-test` container and image, `/root/mediaparser-test`,
   `/root/mediaparser-e2e`, `/root/mediaparser-test-samples`.
 - Nothing from this section is committed yet.
+
+### Round 2 accepted (2026-12-11)
+User: "Round 2 looks good"; older styles removed from the canvas at their request. The canvas now has
+one page: each Round 2 board beside a screenshot of the current app in the same state (dark theme,
+synthetic samples, `scripts/e2e/shots-current.mjs`). The date-viewer screenshot lifts the stage lock
+in script to reach Unreviewed. Still not drawn: see the "NOT yet drawn" list above.
+
+### Round 2 implementation: first pass done (2026-12-12), UNCOMMITTED
+User agreed (2026-12-11): keep Flask/SQLite/Huey; apply Round 2 on the existing vanilla frontend;
+add one shared state store; Windows portable build is a separate task.
+Verified in the browser on Fathom (dark and light): idle, grid in duplicates stage, viewer on a
+duplicate group, viewer choosing a date, keep/discard confirm, all three groups resolved from the
+viewer, date stage unlocking. 205 tests pass; no console errors.
+DONE
+- Tokens: main.css starts with one token block (light default, dark, system). Accent (amber, dark
+  text) is separate from selection/focus (blue). Legacy + Windows XP themes removed (CSS, theme.js,
+  the theme select). Hard-coded colours replaced with tokens in all five stylesheets, except
+  overlays that sit on photos and the viewer chrome (always dark, see viewport.css).
+- Fonts: Inter + JetBrains Mono bundled in `app/static/fonts/` (OFL), no network needed.
+- Layout: the app header is gone; title, steps, stats, controls and the settings gear are one top
+  bar inside `#job-section` (index.html), so the `[data-state]`/`[data-status]` rules still apply.
+  File-count bar is 44px with label left / count right, striped locked stages, amber underline on
+  the active stage. Discarded/Failed chips moved beside the bar. Job status is a hairline round the
+  bar instead of a ring round the page.
+- Viewer: opens under the header and bar (`--vp-top`, set by `window.getViewportTop()`), tile sizes
+  derive from the stage left of the panel, so the next tile is no longer hidden behind the panel
+  (was an open bug). Text view switch, "Back to grid Esc", counter at the top, panel restyled.
+  Compare layout respects the new top offset (NOT yet looked at in a browser).
+- Fixed on the way: `.btn-success` had no style ("Keep This, Discard Others" looked disabled);
+  tag input placeholder cut off.
+- Store: `app/static/js/store.js` (`window.appStore`: get/set/subscribe/bind). Views of it:
+  FilterHandler.currentMode/strictMode/counts/importJobId, ResultsHandler.jobId (same key as
+  importJobId), ViewportDetailsPanel.currentMode (read-only), settings strict toggle.
+- Tests: `scripts/e2e/shots-current.mjs` (E2E_THEME=light|dark), `scripts/e2e/flow-duplicates.mjs`.
+NOT DONE (Round 2 boards show these; the app does not have them yet)
+- Stage banner with the primary bulk action; date under each tile (needs non-square rows in the
+  virtual scroller); keyboard keys K/N/D/Enter on viewer actions; richer counter text ("Group 12 of
+  94 - copy 2 of 3"); filename as the panel title; inline-SVG icon set (chevrons and some glyphs
+  are still Unicode); selection pill outline when something is selected.
+- Store: selection (selection-core + tile-manager + results.selectedFiles), visible confidence and
+  viewer state are still per-handler. `filterChange`/`filterCountsUpdated` window events still
+  exist; move listeners to `appStore.subscribe`. ES modules not started.
+- main.css has a "Round 2 layout" section at the end and viewport.css a "Round 2 viewer" section
+  that override older rules above them; fold together when splitting main.css by component.
+- Not looked at in a browser: Similar stage, Compare and Fullscreen, Reviewed/Discarded/Failed
+  modes, processing/paused/export states, settings drawer, modals other than keep-duplicate, narrow
+  widths, video and HEIC.
+- Seen: dates in the panel are shown in the browser's zone ("01:03 PM" for a 08:03 filename in the
+  UTC test browser); check against the configured-zone rule.

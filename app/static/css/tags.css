@@ -29,10 +29,9 @@
     align-items: center;
     gap: 4px;
     padding: 2px 10px;
-    background: color-mix(in srgb, var(--color-primary) 12%, transparent);
+    background: transparent;
     border: var(--pill-border);
-    border-color: color-mix(in srgb, var(--color-primary) 25%, var(--color-border));
-    border-radius: var(--pill-radius);
+    border-radius: 999px;
     font-size: var(--pill-font-size-xs);
     font-weight: 500;
     color: var(--color-text);
@@ -42,8 +41,8 @@
 }
 
 .tag-pill:hover {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 18%, transparent);
+    border-color: var(--color-border-strong);
+    background: var(--color-bg-hover);
 }
 
 .tag-remove {
@@ -65,7 +64,7 @@
 
 .tag-remove:hover {
     background: var(--color-danger);
-    color: white;
+    color: var(--color-on-danger);
 }
 
 .tags-empty {
@@ -100,7 +99,7 @@
 .tag-input-group .tag-input:focus {
     outline: none;
     width: 130px;
-    border-color: var(--color-primary);
+    border-color: var(--color-select);
 }
 
 .tag-input-group .tag-input::placeholder {
@@ -120,7 +119,7 @@
     background: var(--color-bg);
     border: 1px solid var(--color-border);
     border-radius: var(--border-radius);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+    box-shadow: var(--shadow-pop);
     z-index: 1000;
     max-height: 200px;
     overflow-y: auto;
@@ -178,4 +177,11 @@
 
 #vp-tags-container .tag-input-group {
     margin-top: 0;
+}
+
+/* Wide enough for its placeholder */
+#vp-tags-container .tag-input-group .tag-input {
+    width: 170px;
+    padding: 4px 10px;
+    border-radius: 999px;
 }

@@ -42,7 +42,7 @@ class FilterHandler {
         this.importJobId = null;
 
         // Strict workflow progression (loaded from localStorage, toggled via debug panel)
-        this.strictMode = localStorage.getItem('strictWorkflow') !== 'false';
+        // strictMode is a view of the app store, which reads and saves the setting
 
         // Cache DOM elements
         this.modeChips = document.querySelectorAll('.mode-segment');
@@ -1100,6 +1100,12 @@ class FilterHandler {
 
 
 }
+
+// Shared state lives in the app store (store.js); these fields are views of it.
+appStore.bind(FilterHandler.prototype, 'currentMode', 'mode');
+appStore.bind(FilterHandler.prototype, 'strictMode', 'strictMode');
+appStore.bind(FilterHandler.prototype, 'counts', 'counts');
+appStore.bind(FilterHandler.prototype, 'importJobId', 'reviewJobId');
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {

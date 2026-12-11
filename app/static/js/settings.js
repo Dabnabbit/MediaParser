@@ -85,15 +85,15 @@ class SettingsHandler {
         // Strict workflow toggle
         const strictToggle = document.getElementById('strict-workflow-toggle');
         if (strictToggle) {
-            strictToggle.checked = localStorage.getItem('strictWorkflow') !== 'false';
+            strictToggle.checked = window.appStore.get('strictMode');
             strictToggle.addEventListener('change', () => {
-                localStorage.setItem('strictWorkflow', strictToggle.checked);
-                // Notify filter handler immediately
+                // The store saves the setting; redraw the bar's locks from it
+                window.appStore.set({ strictMode: strictToggle.checked });
                 if (window.filterHandler) {
-                    window.filterHandler.strictMode = strictToggle.checked;
                     window.filterHandler.updateCounts(window.filterHandler.counts);
                 }
             });
+            window.appStore.subscribe('strictMode', (value) => { strictToggle.checked = value; });
         }
     }
 
