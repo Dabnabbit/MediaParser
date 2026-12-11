@@ -107,7 +107,6 @@ All tunable constants are configurable via env vars with safe defaults. See `.en
 | `EXACT_THRESHOLD` | 5 | Hamming distance for exact duplicate detection |
 | `SIMILAR_THRESHOLD` | 16 | Hamming distance for similar detection |
 | `SQLITE_BUSY_TIMEOUT_MS` | 5000 | SQLite busy timeout (milliseconds) |
-
 | `MEDIAPARSER_DEBUG` | unset | Set to `1` to enable the destructive debug endpoints (clear database/storage) |
 
 ## Behaviour worth knowing (2026-12 audit remediation)
