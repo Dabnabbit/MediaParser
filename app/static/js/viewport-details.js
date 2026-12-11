@@ -125,10 +125,16 @@ class ViewportDetailsPanel {
     initEventListeners() {
         // Close button
         this.elements.closeBtn?.addEventListener('click', () => {
-            this.hide();
-            window.dispatchEvent(new CustomEvent('viewportToggleDetails', {
-                detail: { visible: false }
-            }));
+            // Go through the controller so the carousel layout shifts back too
+            const controller = window.selectionHandler?.viewportController;
+            if (controller?.hideDetailsPanel) {
+                controller.hideDetailsPanel();
+            } else {
+                this.hide();
+                window.dispatchEvent(new CustomEvent('viewportToggleDetails', {
+                    detail: { visible: false }
+                }));
+            }
         });
 
         // Listen for viewport events
@@ -237,7 +243,9 @@ class ViewportDetailsPanel {
             try {
                 const response = await fetch(`/api/files/${file.id}`);
                 if (response.ok) {
+                    const listed = file;
                     file = await response.json();
+                    if (file.is_recommended === undefined) file.is_recommended = !!listed.is_recommended;
                 }
             } catch (error) {
                 console.error('Error fetching file details:', error);
@@ -505,6 +513,9 @@ class ViewportDetailsPanel {
             }
             if (!isDiscarded && isReviewed) {
                 html += `
+                    <button class="btn btn-primary vp-action" id="vp-save-date">
+                        Save Date
+                    </button>
                     <button class="btn btn-secondary vp-action" id="vp-unreview">
                         Clear Review
                     </button>
@@ -541,6 +552,7 @@ class ViewportDetailsPanel {
 
         footer.querySelector('#vp-confirm')?.addEventListener('click', () => this.confirmAndNext());
         footer.querySelector('#vp-unreview')?.addEventListener('click', () => this.unreviewFile());
+        footer.querySelector('#vp-save-date')?.addEventListener('click', () => this.saveReviewedDate());
         footer.querySelector('#vp-discard')?.addEventListener('click', () => this.discardFile());
         footer.querySelector('#vp-undiscard')?.addEventListener('click', () => this.undiscardFile());
         footer.querySelector('#vp-keep-duplicate')?.addEventListener('click', () => this.keepDuplicate());
@@ -584,6 +596,44 @@ class ViewportDetailsPanel {
 
         window.resultsHandler?.loadSummary();
         return true;
+    }
+
+    /**
+     * Save a changed date on a file that is already reviewed. The file stays
+     * reviewed and stays on screen.
+     */
+    async saveReviewedDate() {
+        if (!this.currentFile) return;
+        const file = this.currentFile;
+        const selected = window.timestampHandler?.getSelectedTimestamp();
+        if (!selected?.value) {
+            window.showToast('Choose or enter a date first', 'error');
+            return;
+        }
+        const btn = this.elements.actionsFooter.querySelector('#vp-save-date');
+        if (btn) btn.disabled = true;
+        try {
+            const response = await fetch(`/api/files/${file.id}/review`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ final_timestamp: selected.value, source: selected.source })
+            });
+            if (!response.ok) throw new Error('Failed to save date');
+            const updated = await response.json();
+            file.reviewed_at = updated.reviewed_at;
+            file.final_timestamp = updated.final_timestamp;
+            const data = window.selectionHandler?.viewportController?.tileManager?.allFileData?.get(file.id);
+            if (data) {
+                data.reviewed_at = updated.reviewed_at;
+                data.final_timestamp = updated.final_timestamp;
+            }
+            window.showToast('Date saved', 'success');
+        } catch (error) {
+            console.error('Error saving date:', error);
+            window.showToast('Failed to save date', 'error');
+        } finally {
+            if (btn) btn.disabled = false;
+        }
     }
 
     async confirmAndNext() {

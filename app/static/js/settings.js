@@ -85,7 +85,7 @@ class SettingsHandler {
         // Strict workflow toggle
         const strictToggle = document.getElementById('strict-workflow-toggle');
         if (strictToggle) {
-            strictToggle.checked = localStorage.getItem('strictWorkflow') === 'true';
+            strictToggle.checked = localStorage.getItem('strictWorkflow') !== 'false';
             strictToggle.addEventListener('change', () => {
                 localStorage.setItem('strictWorkflow', strictToggle.checked);
                 // Notify filter handler immediately

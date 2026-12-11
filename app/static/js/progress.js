@@ -269,6 +269,10 @@ class ProgressHandler {
                         this._resumeCompleted = true;
                         this.startPolling(storedJobId);
                         return;
+                    } else if (['FAILED', 'CANCELLED', 'HALTED'].includes(status)
+                               && this.exportJobId && String(this.exportJobId) === String(storedJobId)) {
+                        this.returnToReviewAfterExport(status, data);
+                        return;
                     } else if (['FAILED', 'CANCELLED', 'HALTED'].includes(status)) {
                         this.jobId = storedJobId;
                         this.updateUI(data);
@@ -477,6 +481,8 @@ class ProgressHandler {
                     this.stopPolling();
                     if (status === 'COMPLETED') {
                         this.handleJobComplete(completedJobId, data);
+                    } else if (this.exportJobId && String(this.exportJobId) === String(completedJobId)) {
+                        this.returnToReviewAfterExport(status, data);
                     } else {
                         this.setState('failed');
                     }
@@ -775,6 +781,7 @@ class ProgressHandler {
         // Clear all job state
         this.exportJobId = null;
         localStorage.removeItem('exportJobId');
+        localStorage.removeItem('exportImportJobId');
         localStorage.removeItem('currentJobId');
 
         // If finalize failed, fall back to immediate reset
@@ -850,6 +857,35 @@ class ProgressHandler {
         } else {
             return `${secs}s`;
         }
+    }
+
+    /**
+     * An export that failed or was cancelled must not strand the user: the
+     * review it came from is still intact, so go back to it. Exporting again
+     * replaces whatever the stopped run wrote.
+     */
+    returnToReviewAfterExport(status, data) {
+        const importJobId = localStorage.getItem('exportImportJobId') || window.filterHandler?.importJobId;
+
+        this.exportJobId = null;
+        localStorage.removeItem('exportJobId');
+        localStorage.removeItem('exportImportJobId');
+        if (this.exportFill) {
+            this.exportFill.classList.remove('exporting');
+            this.exportFill.style.width = '0%';
+        }
+
+        const reason = data?.error_message || data?.error;
+        const what = status === 'CANCELLED' ? 'Export cancelled' : 'Export stopped';
+        window.showToast(`${what}${reason ? ': ' + reason : ''}. Your review is unchanged; you can export again.`, 'error', 10000);
+
+        if (!importJobId) {
+            this.setState('failed');
+            return;
+        }
+        // Same path as a page refresh on a completed import: back to the mode bar
+        this._resumeCompleted = true;
+        this.startPolling(importJobId);
     }
 
     async startExport(importJobId, force = false) {
@@ -998,6 +1034,8 @@ class ProgressHandler {
             const data = await response.json();
             this.exportJobId = data.job_id;
             localStorage.setItem('exportJobId', data.job_id);
+            // Remembered so a stopped export can return to this review
+            localStorage.setItem('exportImportJobId', importJobId);
 
             // Activate export fill
             if (this.exportFill) {

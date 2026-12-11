@@ -170,6 +170,15 @@
         const fileIds = Array.from(this.selectedIds);
         if (fileIds.length === 0) return;
 
+        const many = fileIds.length !== 1;
+        const { confirmed } = await showModal({
+            title: 'Not Duplicates',
+            body: `Remove ${fileIds.length} file${many ? 's' : ''} from ${many ? 'their' : 'its'} duplicate group? The file${many ? 's are' : ' is'} kept.`,
+            confirmText: 'Remove from group',
+            dangerous: false
+        });
+        if (!confirmed) return;
+
         try {
             const response = await fetch('/api/files/bulk/not-duplicate', {
                 method: 'POST',
@@ -194,6 +203,15 @@
     proto.markNotSimilar = async function() {
         const fileIds = Array.from(this.selectedIds);
         if (fileIds.length === 0) return;
+
+        const many = fileIds.length !== 1;
+        const { confirmed } = await showModal({
+            title: 'Not Similar',
+            body: `Remove ${fileIds.length} file${many ? 's' : ''} from ${many ? 'their' : 'its'} similar group? The file${many ? 's are' : ' is'} kept.`,
+            confirmText: 'Remove from group',
+            dangerous: false
+        });
+        if (!confirmed) return;
 
         try {
             const response = await fetch('/api/files/bulk/not-similar', {

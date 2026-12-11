@@ -39,6 +39,10 @@
                 this.handleDuplicateBadgeClick(fileId);
                 return;
             }
+            if (e.target.closest('.thumb-badge.similar')) {
+                this.handleGroupBadgeClick(fileId, 'similar_group_id');
+                return;
+            }
 
             this.handleClick(e, fileId, index, thumb);
         });
@@ -251,6 +255,22 @@
         this.lastSelectedIndex = index;
         this.lastSelectedId = fileId;
 
+        this.updateUI();
+        this.syncWithResultsHandler();
+    };
+
+    /**
+     * Handle click on a group badge - select every file in that group
+     */
+    proto.handleGroupBadgeClick = function(fileId, field) {
+        const visibleFiles = window.resultsHandler?.allFiles || [];
+        const file = visibleFiles.find(f => f.id === fileId);
+        if (!file?.[field]) return;
+
+        this.selectedIds.clear();
+        visibleFiles.forEach(f => {
+            if (f[field] === file[field]) this.selectedIds.add(f.id);
+        });
         this.updateUI();
         this.syncWithResultsHandler();
     };

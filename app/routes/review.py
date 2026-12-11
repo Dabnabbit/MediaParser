@@ -458,6 +458,23 @@ def bulk_add_tags():
     }), 200
 
 
+def _inherit_candidates_from(file):
+    """Merge a file's date candidates into the files staying in its groups."""
+    from app.lib.duplicates import accumulate_metadata
+
+    for column, group_id in ((File.exact_group_id, file.exact_group_id),
+                             (File.similar_group_id, file.similar_group_id)):
+        if not group_id:
+            continue
+        kept_files = File.query.filter(
+            column == group_id,
+            File.discarded == False,
+            File.id != file.id
+        ).all()
+        for kept in kept_files:
+            accumulate_metadata(kept, [file])
+
+
 @review_bp.route('/api/files/<int:file_id>/discard', methods=['POST'])
 def discard_file(file_id):
     """
@@ -475,6 +492,10 @@ def discard_file(file_id):
 
     if file is None:
         return jsonify({'error': f'File {file_id} not found'}), 404
+
+    # The files that stay in this file's groups inherit its date candidates,
+    # the same as a bulk discard. This is why duplicates are resolved before dates.
+    _inherit_candidates_from(file)
 
     # Discard clears review and duplicate status (mutually exclusive states)
     old_group_id = file.exact_group_id
@@ -874,6 +895,14 @@ def resolve_similar_group(group_id):
 
     kept = 0
     discarded = 0
+
+    # Kept files inherit date candidates from the ones being discarded
+    from app.lib.duplicates import accumulate_metadata
+    to_discard = [f for f in group_files if f.id not in keep_ids]
+    if to_discard:
+        for f in group_files:
+            if f.id in keep_ids:
+                accumulate_metadata(f, to_discard)
 
     for f in group_files:
         _clear_similar_fields(f)

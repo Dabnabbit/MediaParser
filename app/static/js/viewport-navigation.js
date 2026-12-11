@@ -156,6 +156,7 @@
      */
     proto.updateNavigationSet = function(newFileIds) {
         const currentFileId = this.getCurrentFileId();
+        const previousIndex = this.currentIndex;
         this.navigationFiles = newFileIds;
 
         // Try to stay on current file
@@ -163,8 +164,10 @@
         if (newIndex !== -1) {
             this.currentIndex = newIndex;
         } else if (newFileIds.length > 0) {
-            // Current file no longer in set, go to first
-            this.currentIndex = 0;
+            // Current file left the set (confirmed, discarded...). The file that
+            // followed it now sits at the same index: stay there so "Confirm &
+            // Next" really moves to the next file. Clamp at the end of the set.
+            this.currentIndex = Math.min(Math.max(previousIndex, 0), newFileIds.length - 1);
         } else {
             // No files, exit viewport
             this.exit();

@@ -683,6 +683,8 @@ class FilterHandler {
     toggleConfidence(level) {
         if (this.visibleConfidence.has(level)) {
             this.visibleConfidence.delete(level);
+            // Hidden files must not stay selected: actions would still hit them
+            window.selectionHandler?.deselectByConfidence?.(level);
         } else {
             this.visibleConfidence.add(level);
         }
@@ -783,7 +785,12 @@ class FilterHandler {
 
             // Strict workflow: lock segments that can't be accessed yet
             const locked = this.strictMode && this._isModeLocked(mode) && count > 0;
+            const wasLocked = seg.classList.contains('locked');
             seg.classList.toggle('locked', locked);
+            if (wasLocked && !locked && count > 0) {
+                // The stage before this one was just finished
+                window.particles?.successSound();
+            }
 
             // Attention pulse: unlocked segments with items that aren't the current mode
             const needsAttention = (mode === 'duplicates' || mode === 'similar')

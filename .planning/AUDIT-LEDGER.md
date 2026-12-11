@@ -174,3 +174,30 @@ Open bugs found by the inventories, NOT fixed (need user decision or a browser):
 - similar badge looks clickable but has no handler; Reviewed mode cannot save a changed date
 NEXT: user to say whether to (a) restyle the existing design faithfully, or (b) change
 the workflow; then redraw mockups from the inventory.
+
+### Functional bug fixes from the inventories (2026-12-10, committed on feat/phase6-visual)
+User direction: fix identified functional bugs first; THEN new aesthetic + workflow mockups
+that may disregard the user's earlier rules (order, no auto-resolve, etc.) "as long as we
+don't lose actual capability". Capability list = the three inventory files.
+- [x] Confirm & Next lands on the following file (was: first in set)
+- [x] Strict-workflow toggle shows real state; padlock on locked segments; success sound on unlock
+- [x] Similar badge click selects its group
+- [x] "Select all HIGH/MED/LOW" and hide-level use the confidence shown in the current mode;
+      hiding a level deselects its files
+- [x] Grid Not Duplicate / Not Similar ask for confirmation
+- [x] Reviewed files: "Save Date" button
+- [x] Panel close button goes through the controller (carousel no longer left shifted)
+- [x] "Recommended to keep" in the panel carried over from the listing
+- [x] Single-file discard and similar resolve pass date candidates to kept files (tests)
+- [x] Failed/cancelled export returns to the review instead of stranding on "New"
+- [x] Paused export resume uses the export task (test); full-res/video by file ID
+- [ ] Restore (undiscard) only rebuilds SHA256 groups, not perceptual/similar ones
+- [ ] Halted/failed IMPORT still leaves only "New"
+- [ ] Menu items never disabled; Failed mode opens an empty menu
+- [ ] A file can count in both Dupes and Similar
+- [ ] Dead second badge system in tile.css; never-emitted warning badge, loading indicator
+All frontend fixes are syntax-checked only (no browser on this machine).
+NEXT: read the three inventory files in full, then build new mockups (canvas) that keep
+every capability: badges, group hue, selection model + toolbar, size slider, tile-as-viewer,
+3 viewer layouts, per-mode actions, date chooser, tags, file-count bar, chips for
+discarded/failed, confirm dialogs, settings.

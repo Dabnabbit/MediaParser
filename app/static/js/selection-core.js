@@ -174,13 +174,35 @@ class SelectionHandler {
 
     selectByConfidence(level) {
         const visibleFiles = window.resultsHandler?.allFiles || [];
+        // In the group stages the letter on a tile is match strength, not
+        // timestamp certainty; select by whichever one is on screen
+        const mode = window.filterHandler?.getCurrentMode?.();
+        const field = mode === 'duplicates' ? 'exact_group_confidence'
+            : mode === 'similar' ? 'similar_group_confidence' : null;
         visibleFiles.forEach(file => {
-            if (file.confidence === level) {
+            const shown = (field && file[field]) || file.confidence;
+            if (shown === level) {
                 this.selectedIds.add(file.id);
             }
         });
         this.updateUI();
         this.syncWithResultsHandler();
+    }
+
+    deselectByConfidence(level) {
+        const mode = window.filterHandler?.getCurrentMode?.();
+        const field = mode === 'duplicates' ? 'exact_group_confidence'
+            : mode === 'similar' ? 'similar_group_confidence' : null;
+        const files = window.resultsHandler?.allFiles || [];
+        let changed = false;
+        files.forEach(file => {
+            const shown = (field && file[field]) || file.confidence;
+            if (shown === level && this.selectedIds.delete(file.id)) changed = true;
+        });
+        if (changed) {
+            this.updateUI();
+            this.syncWithResultsHandler();
+        }
     }
 
     clearSelection() {
