@@ -1,6 +1,8 @@
 import { chromium } from '/root/pw-browser/node_modules/playwright-core/index.mjs';
 import fs from 'fs';
-const S = process.env.ODD; const out = process.env.E2E_OUT;
+// HEIC, a truncated JPEG and an empty file (tests/e2e-odd): HEIC must get a thumbnail, the empty
+// file must land in Failed with its reason, nothing may error in the console.
+const S = process.env.E2E_ODD || 'tests/e2e-odd'; const out = process.env.E2E_OUT || 'e2e-out/shots';
 const browser = await chromium.connect('ws://127.0.0.1:3210/');
 const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
 await page.addInitScript(() => localStorage.setItem('theme-preference', 'dark'));

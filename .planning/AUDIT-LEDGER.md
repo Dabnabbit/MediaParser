@@ -375,3 +375,8 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   scripts pass. NOT done: merging each layout.css override into the base rule it overrides (same
   selector defined in both files), and the same for the "Round 2 viewer" section of viewport.css.
   That and ES modules are the only structural items left; neither changes what the user sees.
+- Odd files (2026-12-11): `scripts/e2e/check-odd-files.mjs` with `tests/e2e-odd/` (a HEIC, a
+  truncated JPEG, an empty file, the same picture as JPEG). HEIC gets a thumbnail and is matched
+  as a duplicate of the JPEG; the empty file lands in Failed with its reason shown in the panel;
+  the truncated JPEG is kept with a placeholder thumbnail. No console errors. Browser checks still
+  not done: chip menus and selection menu open, touch gestures on a real phone.
