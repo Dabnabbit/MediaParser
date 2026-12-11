@@ -11,6 +11,7 @@ import logging
 import exiftool
 
 from app.lib.timestamp import convert_str_to_datetime
+from app.lib.tz import as_utc, to_local, format_offset
 
 logger = logging.getLogger(__name__)
 
@@ -275,33 +276,72 @@ def write_tags_to_file(file_path: Path | str, tag_names: list[str]) -> bool:
         return False
 
 
-def write_metadata(file_path: Path | str, timestamp: datetime = None, tag_names: list[str] = None) -> bool:
+# Extensions ExifTool cannot write metadata into
+UNWRITABLE_EXTENSIONS = {'.avi', '.mkv'}
+QUICKTIME_EXTENSIONS = {'.mp4', '.mov', '.m4v'}
+
+
+def can_write_metadata(file_path: Path | str) -> bool:
+    """Whether ExifTool is able to write metadata into this file type."""
+    return Path(file_path).suffix.lower() not in UNWRITABLE_EXTENSIONS
+
+
+def build_timestamp_tags(file_path: Path | str, timestamp: datetime, tz_name: Optional[str] = None) -> dict:
+    """
+    Build the ExifTool tags for a corrected timestamp.
+
+    Stored timestamps are UTC. EXIF date tags hold local wall-clock time, so
+    they are written in tz_name with the matching OffsetTime tags. QuickTime
+    date tags are UTC per spec and are written as such.
+
+    Without tz_name the timestamp is written as-is to every tag.
+    """
+    ext = Path(file_path).suffix.lower()
+    fmt = '%Y:%m:%d %H:%M:%S'
+    tags = {}
+
+    if ext in QUICKTIME_EXTENSIONS:
+        utc_ts = as_utc(timestamp).strftime(fmt) if tz_name else timestamp.strftime(fmt)
+        tags['QuickTime:CreateDate'] = utc_ts
+        tags['QuickTime:ModifyDate'] = utc_ts
+        return tags
+
+    if tz_name:
+        local = to_local(timestamp, tz_name)
+        offset = format_offset(local)
+        tags['EXIF:OffsetTimeOriginal'] = offset
+        tags['EXIF:OffsetTimeDigitized'] = offset
+    else:
+        local = timestamp
+    tags['EXIF:DateTimeOriginal'] = local.strftime(fmt)
+    tags['EXIF:CreateDate'] = local.strftime(fmt)
+    return tags
+
+
+def write_metadata(
+    file_path: Path | str,
+    timestamp: datetime = None,
+    tag_names: list[str] = None,
+    tz_name: Optional[str] = None
+) -> bool:
     """
     Write timestamps and/or tags to file metadata in a single operation.
 
-    This is a convenience function that batches both timestamp and tag writes
-    in a single ExifTool context for efficiency. If both are provided, writes
-    all metadata in one operation.
-
     Args:
         file_path: Path to the output file
-        timestamp: Optional datetime to write to EXIF timestamp fields
+        timestamp: Optional datetime (stored UTC) to write to the date tags
         tag_names: Optional list of tags to write to IPTC/XMP keyword fields
+        tz_name: IANA zone for the EXIF local-time tags (see build_timestamp_tags)
 
     Returns:
-        True if all writes succeed, False if any fail
+        True if there was nothing to write or the write succeeded.
+        False if the file type is not writable or ExifTool failed.
     """
     path_str = str(file_path) if isinstance(file_path, Path) else file_path
     tags = {}
 
     if timestamp:
-        formatted_ts = timestamp.strftime('%Y:%m:%d %H:%M:%S')
-        tags['EXIF:DateTimeOriginal'] = formatted_ts
-        tags['EXIF:CreateDate'] = formatted_ts
-        ext = Path(path_str).suffix.lower()
-        if ext in {'.mp4', '.mov', '.avi', '.mkv'}:
-            tags['QuickTime:CreateDate'] = formatted_ts
-            tags['QuickTime:ModifyDate'] = formatted_ts
+        tags.update(build_timestamp_tags(path_str, timestamp, tz_name))
 
     if tag_names:
         tags['IPTC:Keywords'] = tag_names
@@ -309,6 +349,10 @@ def write_metadata(file_path: Path | str, timestamp: datetime = None, tag_names:
 
     if not tags:
         return True
+
+    if not can_write_metadata(path_str):
+        logger.warning(f"Metadata not written to {path_str}: file type is not writable by ExifTool")
+        return False
 
     try:
         with exiftool.ExifToolHelper(executable=EXIFTOOL_PATH) as et:

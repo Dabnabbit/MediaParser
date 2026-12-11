@@ -56,6 +56,31 @@ def get_import_root(job_id: int) -> Optional[str]:
     return setting.value if setting else None
 
 
+def get_import_root_for_files(file_ids: list) -> Optional[str]:
+    """
+    Get the import root for a set of files via the import job they belong to.
+
+    Export jobs share File rows with their import job, and the root is stored
+    under the import job's ID, so it has to be looked up through the files.
+
+    Returns:
+        Import root path string, or None (browser upload, or no files)
+    """
+    from app.models import job_files
+
+    if not file_ids:
+        return None
+
+    row = db.session.query(job_files.c.job_id).join(
+        Job, Job.id == job_files.c.job_id
+    ).filter(
+        job_files.c.file_id.in_(file_ids[:500]),
+        Job.job_type == 'import'
+    ).first()
+
+    return get_import_root(row[0]) if row else None
+
+
 @upload_bp.route('/api/upload', methods=['POST'])
 def upload_files():
     """

@@ -14,6 +14,7 @@ import logging
 from sqlalchemy.exc import IntegrityError
 
 from app import db
+from app.lib.tz import iso_utc, to_utc_naive
 from app.models import File, Job, Tag, UserDecision
 
 logger = logging.getLogger(__name__)
@@ -104,11 +105,11 @@ def get_file_detail(file_id):
         'original_filename': file.original_filename,
         'original_path': file.original_path,
         'storage_path': file.storage_path,
-        'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
-        'final_timestamp': file.final_timestamp.isoformat() if file.final_timestamp else None,
+        'detected_timestamp': iso_utc(file.detected_timestamp),
+        'final_timestamp': iso_utc(file.final_timestamp),
         'timestamp_source': file.timestamp_source,
         'confidence': file.confidence.value,
-        'reviewed_at': file.reviewed_at.isoformat() if file.reviewed_at else None,
+        'reviewed_at': iso_utc(file.reviewed_at),
         'timestamp_candidates': timestamp_candidates,
         'timestamp_options': timestamp_options,
         'tags': [{'id': t.id, 'name': t.name} for t in file.tags],
@@ -158,7 +159,7 @@ def submit_review(file_id):
         return jsonify({'error': f'Invalid timestamp format: {e}'}), 400
 
     # Update file
-    file.final_timestamp = final_ts
+    file.final_timestamp = to_utc_naive(final_ts)
     file.reviewed_at = datetime.now(timezone.utc)
 
     # Optionally update timestamp source if provided
@@ -170,9 +171,9 @@ def submit_review(file_id):
         file_id=file.id,
         decision_type='timestamp_override',
         decision_value=json.dumps({
-            'final_timestamp': final_ts.isoformat(),
+            'final_timestamp': iso_utc(final_ts),
             'source': data.get('source', file.timestamp_source),
-            'original_detected': file.detected_timestamp.isoformat() if file.detected_timestamp else None
+            'original_detected': iso_utc(file.detected_timestamp)
         })
     )
     db.session.add(decision)
@@ -183,11 +184,11 @@ def submit_review(file_id):
     return jsonify({
         'id': file.id,
         'original_filename': file.original_filename,
-        'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
-        'final_timestamp': file.final_timestamp.isoformat() if file.final_timestamp else None,
+        'detected_timestamp': iso_utc(file.detected_timestamp),
+        'final_timestamp': iso_utc(file.final_timestamp),
         'timestamp_source': file.timestamp_source,
         'confidence': file.confidence.value,
-        'reviewed_at': file.reviewed_at.isoformat() if file.reviewed_at else None,
+        'reviewed_at': iso_utc(file.reviewed_at),
         'discarded': file.discarded,
         'exact_group_id': file.exact_group_id
     }), 200
@@ -219,7 +220,7 @@ def unreview_file(file_id):
     return jsonify({
         'id': file.id,
         'original_filename': file.original_filename,
-        'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
+        'detected_timestamp': iso_utc(file.detected_timestamp),
         'final_timestamp': None,
         'timestamp_source': file.timestamp_source,
         'confidence': file.confidence.value,
@@ -475,7 +476,7 @@ def discard_file(file_id):
     return jsonify({
         'id': file.id,
         'original_filename': file.original_filename,
-        'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
+        'detected_timestamp': iso_utc(file.detected_timestamp),
         'final_timestamp': None,
         'timestamp_source': file.timestamp_source,
         'confidence': file.confidence.value,
@@ -537,11 +538,11 @@ def undiscard_file(file_id):
     return jsonify({
         'id': file.id,
         'original_filename': file.original_filename,
-        'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
-        'final_timestamp': file.final_timestamp.isoformat() if file.final_timestamp else None,
+        'detected_timestamp': iso_utc(file.detected_timestamp),
+        'final_timestamp': iso_utc(file.final_timestamp),
         'timestamp_source': file.timestamp_source,
         'confidence': file.confidence.value,
-        'reviewed_at': file.reviewed_at.isoformat() if file.reviewed_at else None,
+        'reviewed_at': iso_utc(file.reviewed_at),
         'discarded': False,
         'exact_group_id': file.exact_group_id
     }), 200

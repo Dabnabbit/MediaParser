@@ -49,21 +49,32 @@ MINIMAL_JPEG = bytes([
 
 @pytest.fixture
 def app():
-    """Create application for testing."""
+    """Create application for testing, isolated from the real database and storage.
+
+    The overrides must go through create_app(): the engine is bound during
+    init, so changing SQLALCHEMY_DATABASE_URI afterwards silently leaves the
+    tests running (and drop_all() running) against instance/mediaparser.db.
+    """
     from app import create_app, db
 
-    # Use temporary database for tests
     with tempfile.TemporaryDirectory() as tmpdir:
-        test_db = Path(tmpdir) / 'test.db'
-
-        app = create_app('development')
-        app.config['SQLALCHEMY_DATABASE_URI'] = f'sqlite:///{test_db}'
-        app.config['TESTING'] = True
+        tmp = Path(tmpdir)
+        app = create_app('development', config_overrides={
+            'SQLALCHEMY_DATABASE_URI': f"sqlite:///{tmp / 'test.db'}",
+            'SQLALCHEMY_ECHO': False,
+            'TESTING': True,
+            'INSTANCE_DIR': tmp / 'instance',
+            'UPLOAD_FOLDER': tmp / 'storage' / 'uploads',
+            'PROCESSING_FOLDER': tmp / 'storage' / 'processing',
+            'OUTPUT_FOLDER': tmp / 'storage' / 'output',
+        })
 
         with app.app_context():
-            db.create_all()
+            assert str(db.engine.url).endswith('test.db'), 'tests must never use the real database'
             yield app
+            db.session.remove()
             db.drop_all()
+            db.engine.dispose()
 
 
 @pytest.fixture

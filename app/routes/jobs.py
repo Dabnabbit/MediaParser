@@ -10,8 +10,10 @@ Provides endpoints for:
 from flask import Blueprint, jsonify, request, current_app, send_file
 from datetime import datetime, timezone
 import logging
+import os
 
 from app import db
+from app.lib.tz import iso_utc, to_utc_naive
 from app.models import Job, File, Duplicate, JobStatus, ConfidenceLevel, job_files
 from app.tasks import enqueue_import_job
 from app.lib.duplicates import recommend_best_duplicate, get_quality_metrics
@@ -443,15 +445,15 @@ def _serialize_file_extended(f, is_recommended=False):
         'id': f.id,
         'original_filename': f.original_filename,
         'original_path': f.original_path,  # Full resolution image path
-        'detected_timestamp': f.detected_timestamp.isoformat() if f.detected_timestamp else None,
-        'final_timestamp': f.final_timestamp.isoformat() if f.final_timestamp else None,
+        'detected_timestamp': iso_utc(f.detected_timestamp),
+        'final_timestamp': iso_utc(f.final_timestamp),
         'timestamp_source': f.timestamp_source,
         'confidence': f.confidence.value,
         'file_hash': f.file_hash_sha256,
         'thumbnail_path': f.thumbnail_path,
         'file_size_bytes': f.file_size_bytes,
         'mime_type': f.mime_type,
-        'reviewed_at': f.reviewed_at.isoformat() if f.reviewed_at else None,
+        'reviewed_at': iso_utc(f.reviewed_at),
         'is_duplicate': f.exact_group_id is not None,
         'exact_group_id': f.exact_group_id,
         'is_similar': f.similar_group_id is not None,
@@ -502,7 +504,7 @@ def get_job_duplicates(job_id):
             'id': file.id,
             'original_filename': file.original_filename,
             'file_size_bytes': file.file_size_bytes,
-            'detected_timestamp': file.detected_timestamp.isoformat() if file.detected_timestamp else None,
+            'detected_timestamp': iso_utc(file.detected_timestamp),
             'storage_path': file.storage_path,
             'thumbnail_path': file.thumbnail_path
         }
@@ -594,7 +596,7 @@ def get_similar_groups(job_id):
             'id': f.id,
             'original_filename': f.original_filename,
             'file_size_bytes': f.file_size_bytes,
-            'detected_timestamp': f.detected_timestamp.isoformat() if f.detected_timestamp else None,
+            'detected_timestamp': iso_utc(f.detected_timestamp),
             'storage_path': f.storage_path,
             'thumbnail_path': f.thumbnail_path
         }
@@ -1044,6 +1046,43 @@ def trigger_export(job_id):
                 'unresolved_similar_groups': unresolved_similar,
                 'message': 'Please resolve duplicates before export, or use force=true to override'
             }), 400
+
+    # Only one export may work on these files at a time
+    source_file_ids = [f.id for f in source_job.files]
+    active_export = db.session.query(Job.id).join(
+        job_files, Job.id == job_files.c.job_id
+    ).filter(
+        job_files.c.file_id.in_(source_file_ids[:500]),
+        Job.job_type == 'export',
+        Job.status.in_([JobStatus.PENDING, JobStatus.RUNNING, JobStatus.PAUSED])
+    ).first() if source_file_ids else None
+
+    if active_export:
+        return jsonify({
+            'error': 'An export for this job is already in progress',
+            'export_job_id': active_export[0]
+        }), 409
+
+    # A new export replaces the output of any earlier one. output_path marks a
+    # file as already exported (used for resume within one export job), so it
+    # must be cleared here or a second export would find nothing to do.
+    replaced_count = 0
+    for f in source_job.files:
+        if not f.output_path:
+            continue
+        try:
+            if os.path.isfile(f.output_path):
+                os.unlink(f.output_path)
+                replaced_count += 1
+        except OSError as e:
+            logger.warning(f"Could not remove previous export {f.output_path}: {e}")
+        f.output_path = None
+        # Errors from a previous export attempt should not exclude the file
+        if f.processing_error and f.processing_error.startswith('Export error:'):
+            f.processing_error = None
+
+    if replaced_count:
+        logger.info(f"Re-export of job {job_id}: removed {replaced_count} previously exported files")
 
     # Create new export job
     export_job = Job(

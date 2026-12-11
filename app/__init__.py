@@ -34,11 +34,15 @@ def ensure_directories(app):
         instance_path.mkdir(parents=True, exist_ok=True)
 
 
-def create_app(config_name='development'):
+def create_app(config_name='development', config_overrides=None):
     """Application factory function.
 
     Args:
         config_name: Configuration environment ('development' or 'production')
+        config_overrides: Optional dict applied on top of the config class before
+            the database is initialised. Tests use this to point the app at a
+            temporary database and storage tree; setting these keys after
+            create_app() returns has no effect on the already-bound engine.
 
     Returns:
         Configured Flask application instance
@@ -50,6 +54,8 @@ def create_app(config_name='development'):
     from config import config as config_dict, INSTANCE_DIR
     app.config.from_object(config_dict[config_name])
     app.config['INSTANCE_DIR'] = INSTANCE_DIR
+    if config_overrides:
+        app.config.update(config_overrides)
 
     # Validate timezone configuration
     config_dict[config_name].validate_timezone()

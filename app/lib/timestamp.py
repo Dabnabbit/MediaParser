@@ -78,8 +78,29 @@ def convert_str_to_datetime(
     if not isinstance(input_string, str):
         return None
 
+    # Split off an explicit UTC offset at the end of the string, if any.
+    # Accepts "-05:00", "-0500" and "Z". The offset only counts when a full
+    # date and time precede it, so a hyphenated date such as "2024-0115" is
+    # not mistaken for one.
+    tz_offset = None
+    body = input_string.strip()
+    tz_match = re.search(VALID_TIMEZONE_REGEX + r'$', body)
+    if tz_match and len(re.sub(r'\D', '', body[:tz_match.start()])) >= 12:
+        tz_str = tz_match.group(0).replace(':', '')
+        sign = -1 if tz_str[0] == '-' else 1
+        tz_offset = timezone(timedelta(
+            hours=int(tz_str[1:3]) * sign,
+            minutes=int(tz_str[3:5]) * sign
+        ))
+        body = body[:tz_match.start()]
+    elif body.endswith(('Z', 'z')) and len(re.sub(r'\D', '', body)) >= 12:
+        tz_offset = timezone.utc
+        body = body[:-1]
+
     # First pass: normalize separators except spaces (for date/time separator)
-    stripped = input_string.replace(':', '').replace('-', '').replace('.', '').replace('_', '')
+    # An ISO 'T' between date and time is treated as the separating space
+    body = re.sub(r'(?<=\d)[Tt](?=\d)', ' ', body)
+    stripped = body.replace(':', '').replace('-', '').replace('.', '').replace('_', '')
 
     # Find date portion
     datetime_check = re.search(VALID_DATE_REGEX.replace('[-_.]?', ''), stripped)
@@ -87,17 +108,6 @@ def convert_str_to_datetime(
         return None
 
     datetime_string = stripped[datetime_check.span()[0]:]
-
-    # Parse timezone from string if present, otherwise use default
-    tz_offset = None
-    tz_match = re.search(VALID_TIMEZONE_REGEX.replace(':?', ''), input_string)
-    if tz_match:
-        # Has explicit timezone offset in string
-        tz_str = tz_match.group(0)
-        sign = -1 if tz_str[0] == '-' else 1
-        hours = int(tz_str[1:3]) * sign
-        minutes = int(tz_str[3:5]) * sign if len(tz_str) >= 5 else 0
-        tz_offset = timezone(timedelta(hours=hours, minutes=minutes))
 
     # Further normalize: remove remaining separators and ensure space at position 8
     stripped = datetime_string.replace('-', '').replace('.', '').replace('_', '')
@@ -125,7 +135,7 @@ def convert_str_to_datetime(
     second = int(stripped[13:15])
 
     # Determine timezone
-    if tz_offset:
+    if tz_offset is not None:
         tz = tz_offset
     else:
         tz = ZoneInfo(default_tz)

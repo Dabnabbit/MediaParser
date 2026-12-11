@@ -16,6 +16,7 @@ from app.lib.processing import process_single_file
 from app.lib.thumbnail import generate_thumbnail
 from app.lib.perceptual import detect_perceptual_duplicates
 from app.models import Job, File, JobStatus, ConfidenceLevel
+from app.lib.tz import resolve_timezone_name, to_utc_naive
 
 logger = logging.getLogger(__name__)
 
@@ -75,7 +76,7 @@ def _commit_pending_updates(db, pending_updates: list):
 
         # Parse timestamp if present
         if result['detected_timestamp']:
-            file_obj.detected_timestamp = datetime.fromisoformat(result['detected_timestamp'])
+            file_obj.detected_timestamp = to_utc_naive(datetime.fromisoformat(result['detected_timestamp']))
 
         file_obj.timestamp_source = result['timestamp_source']
         file_obj.confidence = ConfidenceLevel(result['confidence'])
@@ -203,7 +204,7 @@ def process_import_job(job_id: int) -> dict:
             # Get processing configuration
             max_workers = app.config.get('WORKER_THREADS') or os.cpu_count() or 1
             min_year = app.config.get('MIN_VALID_YEAR', 2000)
-            default_tz = app.config.get('TIMEZONE', 'America/New_York')
+            default_tz = resolve_timezone_name(app)
 
             # Get thumbnails directory
             thumbnails_dir = app.config.get('THUMBNAILS_FOLDER')
@@ -430,7 +431,7 @@ def process_export_job(job_id: int) -> dict:
     from app.lib.export import generate_output_filename, copy_file_to_output
     from app.lib.tagging import apply_auto_tags
     from app.lib.metadata import write_metadata
-    from app.routes.upload import get_import_root
+    from app.routes.upload import get_import_root_for_files
 
     app = get_app()
 
@@ -462,7 +463,8 @@ def process_export_job(job_id: int) -> dict:
             else:
                 output_base = Path(app.config['OUTPUT_FOLDER'])
 
-            logger.info(f"Export job {job_id}: output directory = {output_base}")
+            tz_name = resolve_timezone_name(app)
+            logger.info(f"Export job {job_id}: output directory = {output_base}, timezone = {tz_name}")
 
             # Query files to export using windowed approach for memory efficiency
             # Resume support: only process files without output_path set
@@ -509,7 +511,8 @@ def process_export_job(job_id: int) -> dict:
 
             # Pre-export: Auto-generate tags for all files to be exported
             # Get import root if available (None for browser uploads)
-            import_root = get_import_root(job_id)
+            # The root is stored against the import job, not this export job
+            import_root = get_import_root_for_files([f.id for f in files_to_export])
             tag_result = apply_auto_tags(db, files_to_export, import_root)
             logger.info(f"Export job {job_id}: Auto-tags applied - {tag_result}")
             db.session.commit()
@@ -521,12 +524,13 @@ def process_export_job(job_id: int) -> dict:
             processed_count = already_exported
             error_count = job.error_count or 0
             pending_updates = []  # Track files for batch commit
+            metadata_failures = 0
 
             # Process files sequentially (no threading needed for file copy)
             for file_obj in files_to_export:
                 try:
                     # Generate output path
-                    output_path = generate_output_filename(file_obj, output_base)
+                    output_path = generate_output_filename(file_obj, output_base, tz_name)
 
                     # Get source path (prefer storage_path, fall back to original_path)
                     source_path = Path(file_obj.storage_path or file_obj.original_path)
@@ -541,7 +545,15 @@ def process_export_job(job_id: int) -> dict:
                     tag_names = [tag.name for tag in file_obj.tags]
 
                     # Write corrected metadata to the OUTPUT copy (not source)
-                    write_metadata(final_output_path, timestamp=timestamp, tag_names=tag_names)
+                    # The copy itself is good either way, so a failed metadata
+                    # write is counted and reported rather than failing the file.
+                    if not write_metadata(final_output_path, timestamp=timestamp,
+                                          tag_names=tag_names, tz_name=tz_name):
+                        metadata_failures += 1
+                        logger.warning(
+                            f"Exported {file_obj.original_filename} without metadata update "
+                            f"({final_output_path})"
+                        )
 
                     # Set output_path on file object
                     file_obj.output_path = str(final_output_path)
@@ -618,17 +630,24 @@ def process_export_job(job_id: int) -> dict:
             job.completed_at = datetime.now(timezone.utc)
             job.current_filename = None
             job.progress_current = processed_count  # Ensure final count is saved
+            if metadata_failures:
+                job.error_message = (
+                    f"{metadata_failures} file(s) were copied but their metadata "
+                    f"could not be updated (see worker log)"
+                )
             db.session.commit()
             logger.info(
                 f"Export job {job_id} completed successfully: "
-                f"{processed_count} files exported, {error_count} errors"
+                f"{processed_count} files exported, {error_count} errors, "
+                f"{metadata_failures} metadata write failures"
             )
 
             return {
                 'job_id': job_id,
                 'status': 'completed',
                 'processed': processed_count,
-                'errors': error_count
+                'errors': error_count,
+                'metadata_failures': metadata_failures
             }
 
         except Exception as e:

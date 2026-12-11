@@ -8,21 +8,25 @@ Handles:
 - File copy with metadata preservation
 """
 from pathlib import Path
-from typing import Union
+from typing import Optional, Union
 import shutil
 import logging
 from werkzeug.utils import secure_filename
 
+from app.lib.tz import to_local
+
 logger = logging.getLogger(__name__)
 
 
-def generate_output_filename(file_obj, output_base: Path) -> Path:
+def generate_output_filename(file_obj, output_base: Path, tz_name: Optional[str] = None) -> Path:
     """
     Generate output path for a file based on timestamp.
 
     Args:
         file_obj: File model object with timestamp and filename info
         output_base: Base output directory (Path object)
+        tz_name: IANA zone the name and year folder are expressed in. Stored
+            timestamps are UTC; without this they are used as-is.
 
     Returns:
         Path: Full output path (directory + filename)
@@ -37,6 +41,9 @@ def generate_output_filename(file_obj, output_base: Path) -> Path:
     """
     # Determine timestamp: final_timestamp takes precedence
     timestamp = file_obj.final_timestamp or file_obj.detected_timestamp
+
+    if timestamp and tz_name:
+        timestamp = to_local(timestamp, tz_name)
 
     if timestamp:
         # Format timestamp as YYYYMMDD_HHMMSS
