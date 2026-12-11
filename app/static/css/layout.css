@@ -1,0 +1,542 @@
+/* Loads right after main.css and overrides it: Round 2 shell (top bar, stage bar, action bar),
+   stage banner, icons, narrow screens. New layout rules go here. */
+
+/* ==========================================================================
+   Round 2 layout
+   One top bar (title, steps, stats, controls), the file-count bar under it,
+   then the work area on the page background. These rules restate layout that
+   older rules above still describe; fold them together when main.css is split.
+   ========================================================================== */
+.app-main {
+    min-height: 100vh;
+}
+
+#job-section.section {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+/* Top bar */
+.job-header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-lg);
+    height: 44px;
+    margin: 0;
+    padding: 0 var(--spacing-lg);
+    background: var(--color-bg);
+}
+
+.job-header-left {
+    flex: none;
+    gap: 24px;
+}
+
+.job-header-center {
+    flex: 1 1 0;
+    justify-content: flex-end;
+    min-height: 0;
+}
+
+.job-header-right {
+    flex: none;
+    margin-left: auto;
+    gap: var(--spacing-sm);
+}
+
+.workflow-phases {
+    gap: 10px;
+    font-size: var(--text-md);
+}
+
+.workflow-phases .phase.completed {
+    color: var(--color-text);
+}
+
+.workflow-phases .phase.completed::before {
+    content: none;
+}
+
+.workflow-phases .phase-sep {
+    opacity: 1;
+    color: var(--color-text-muted);
+}
+
+.phase-export {
+    border-radius: var(--border-radius);
+    padding: 2px 8px;
+}
+
+/* Stats read as one quiet line of figures */
+.metrics-row,
+.job-summary {
+    justify-content: flex-end;
+    flex-wrap: nowrap;
+    gap: 14px;
+}
+
+.metrics-row .summary-pill,
+.job-summary .summary-pill {
+    padding: 0;
+    border: 0;
+    background: none;
+    font-family: var(--font-mono);
+    font-size: var(--text-sm);
+    color: var(--color-text-muted);
+}
+
+.metrics-row .metric-label,
+.job-summary .pill-label {
+    opacity: 1;
+}
+
+.metrics-row .metric-value,
+.job-summary .pill-value {
+    font-weight: 500;
+    color: var(--color-text);
+}
+
+.summary-pill-ok .pill-value {
+    color: var(--color-high-text);
+}
+
+.metric-pill-error.summary-pill .metric-value {
+    color: var(--color-failed);
+}
+
+.settings-gear-btn {
+    width: 32px;
+    height: 32px;
+}
+
+/* File-count bar row */
+.job-progress {
+    margin: 0;
+    padding: 0 var(--spacing-lg) var(--spacing-md);
+    background: var(--color-bg);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.progress-row {
+    gap: 10px;
+}
+
+#workflow-track.progress-bar-lg {
+    height: 44px;
+    border: 0;
+    border-radius: var(--border-radius);
+    background: var(--color-bg-hover);
+}
+
+/* Job status shows as a hairline around the bar, not a ring round the page */
+[data-section="job"][data-status] {
+    border: 0;
+    box-shadow: none;
+}
+[data-section="job"][data-status="UPLOADING"] #workflow-track { box-shadow: 0 0 0 1px var(--color-uploading); }
+[data-section="job"][data-status="RUNNING"] #workflow-track   { box-shadow: 0 0 0 1px var(--color-running); }
+[data-section="job"][data-status="PAUSED"] #workflow-track    { box-shadow: 0 0 0 1px var(--color-paused); }
+[data-section="job"][data-status="FAILED"] #workflow-track,
+[data-section="job"][data-status="HALTED"] #workflow-track    { box-shadow: 0 0 0 1px var(--color-failed); }
+
+.mode-segments {
+    gap: 2px;
+}
+
+.mode-segment,
+.reviewed-overlay {
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 0 12px;
+    color: var(--color-text-muted);
+    font-family: inherit;
+    font-size: var(--text-md);
+    font-weight: 400;
+    text-shadow: none;
+}
+
+.reviewed-overlay {
+    color: var(--color-text);
+}
+
+.mode-segment .seg-label,
+.reviewed-overlay .seg-label {
+    margin-right: auto;
+}
+
+.mode-segment .seg-count,
+.reviewed-overlay .seg-count {
+    font-family: var(--font-mono);
+    font-size: var(--text-md);
+    opacity: 1;
+}
+
+.mode-segment .seg-icon,
+.reviewed-overlay .seg-icon {
+    display: none;
+}
+
+.mode-segment.locked .seg-icon {
+    display: inline-flex;
+}
+
+.mode-segment:not(.collapsed) + .mode-segment:not(.collapsed)::before {
+    content: none;
+}
+
+.mode-segment.active,
+.reviewed-overlay.active {
+    filter: none;
+    color: var(--color-text);
+    font-weight: 600;
+    box-shadow: inset 0 -3px 0 var(--color-accent);
+}
+
+.mode-segment:hover,
+.reviewed-overlay:hover {
+    filter: none;
+    color: var(--color-text);
+}
+
+.mode-segment.locked {
+    filter: none;
+    opacity: 1;
+    color: var(--color-text-muted);
+    background: repeating-linear-gradient(135deg,
+        var(--color-mode-locked-a) 0 10px,
+        var(--color-mode-locked-b) 10px 20px);
+}
+
+.mode-segment.seg-small {
+    padding: 0 6px;
+    justify-content: center;
+}
+
+.seg-chevron {
+    opacity: 0.6;
+    font-size: 0.75rem;
+}
+
+/* Discarded / Failed: outside the bar, same height */
+.progress-row .summary-chip {
+    flex: none;
+    height: 44px;
+    align-items: center;
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--color-text-muted);
+    font-size: var(--text-md);
+}
+
+.progress-row .summary-chip .chip-zone {
+    height: 100%;
+    border: 0;
+}
+
+.progress-row .summary-chip .chip-zone-icon {
+    padding: 0 0 0 12px;
+}
+
+.progress-row .summary-chip .chip-zone-info {
+    flex-direction: row-reverse;
+    gap: 8px;
+    padding: 0 12px 0 8px;
+}
+
+.progress-row .summary-chip .chip-zone-menu {
+    padding: 0 10px 0 0;
+}
+
+.progress-row .summary-chip .chip-label {
+    text-transform: capitalize;
+}
+
+.progress-row .summary-chip .chip-count {
+    font-family: var(--font-mono);
+    color: var(--color-text);
+}
+
+/* Work area */
+.upload-area,
+.results-container,
+.finalize-complete {
+    margin: 0;
+    padding: 14px var(--spacing-lg);
+}
+
+.action-bar {
+    min-height: 40px;
+    padding: 0;
+    gap: 10px;
+    border: 0;
+    background: none;
+    margin-bottom: var(--spacing-md);
+}
+
+.action-bar-left {
+    gap: 10px;
+}
+
+.action-bar .filter-chip {
+    height: 40px;
+    background: transparent;
+}
+
+.action-bar .filter-chip.chip-enabled {
+    background: transparent;
+}
+
+.action-bar .chip-zone {
+    padding: 0 10px;
+    gap: 8px;
+}
+
+.action-bar .chip-zone-info {
+    border-right: 0;
+}
+
+.action-bar .chip-zone-menu {
+    border-left: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+}
+
+.action-bar .chip-count {
+    font-family: var(--font-mono);
+    font-weight: 500;
+}
+
+#ab-selection-btn .chip-count {
+    font-family: inherit;
+    font-weight: 600;
+}
+
+.chip-badge {
+    width: 20px;
+    height: 20px;
+    font-size: var(--text-xs);
+    font-weight: 700;
+}
+
+.chip-badge.confidence-high   { background: var(--color-high);   color: var(--color-on-high); }
+.chip-badge.confidence-medium { background: var(--color-medium); color: var(--color-on-medium); }
+.chip-badge.confidence-low    { background: var(--color-low);    color: var(--color-on-low); }
+
+.thumbnail-grid,
+#unified-grid {
+    gap: 12px;
+}
+
+.thumbnail {
+    border-radius: var(--border-radius);
+}
+
+/* The grid toolbar steps aside while the viewer is open */
+body.viewport-active .action-bar {
+    visibility: hidden;
+}
+
+/* With no bar under it, the top bar needs its own edge */
+[data-state="idle"] .job-header {
+    border-bottom: 1px solid var(--color-border);
+}
+
+/* Date on every grid tile; the filename takes its place when the tile is selected */
+.thumbnail-date {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 6px 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--on-photo);
+    background: var(--photo-fade);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.thumbnail.selected .thumbnail-date,
+.thumbnail-grid.viewport-mode .thumbnail[data-vp-pos="current"] .thumbnail-date,
+.thumbnail-grid.viewport-mode.view-compare .thumbnail[data-vp-pos] .thumbnail-date {
+    opacity: 0;
+}
+
+.thumbnail-filename {
+    text-align: left;
+    padding: 14px 6px 4px;
+    font-size: var(--text-xs);
+    color: var(--on-photo);
+}
+
+/* Something is selected: the selection control takes the selection colour */
+#ab-selection-btn.has-selection {
+    border-color: var(--color-select);
+}
+#ab-selection-btn.has-selection .chip-checkbox {
+    color: var(--color-select);
+}
+
+/* Stage banner */
+.stage-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+    padding: 10px 14px;
+    margin-bottom: var(--spacing-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+}
+
+.stage-banner[hidden] {
+    display: none;
+}
+
+.stage-banner-copy {
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+}
+
+.stage-banner-step {
+    color: var(--color-text);
+}
+
+.stage-banner-actions {
+    display: flex;
+    flex: none;
+    gap: var(--spacing-sm);
+}
+
+.stage-banner-actions .btn {
+    min-height: 36px;
+    white-space: nowrap;
+}
+
+body.viewport-active .stage-banner {
+    visibility: hidden;
+}
+
+/* Inline SVG icons (icons.js): 1em square, coloured by the text colour */
+.icon {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -0.125em;
+    flex: none;
+}
+
+/* The stage you are in always shows its name and count, however small its share of the bar */
+.mode-segment.seg-small.active {
+    min-width: 132px;
+    flex-shrink: 0;
+}
+.mode-segment.seg-small.active .seg-label,
+.mode-segment.seg-small.active .seg-count {
+    display: inline;
+}
+
+/* ============================================
+   Narrow screens (tablets, phones on the home network)
+   ============================================ */
+@media (max-width: 900px) {
+    .action-bar,
+    .action-bar-left,
+    .action-bar-right {
+        flex-wrap: wrap;
+    }
+
+    .action-bar-left {
+        flex-shrink: 1;
+        min-width: 0;
+        row-gap: 8px;
+    }
+
+    .confidence-filters {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .stage-banner {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .job-header {
+        height: auto;
+        min-height: 44px;
+        flex-wrap: wrap;
+        row-gap: 0;
+        padding: 6px var(--spacing-md);
+    }
+
+    .job-header-left {
+        flex: 1 1 100%;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    .workflow-phases {
+        gap: 6px;
+        font-size: var(--text-sm);
+        min-width: 0;
+    }
+
+    .workflow-phases .phase-sep {
+        display: none;
+    }
+
+    .confidence-filters {
+        flex-wrap: wrap;
+    }
+
+    .job-header-center {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        overflow: hidden;
+    }
+
+    .job-progress {
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+    }
+
+    .progress-row {
+        flex-wrap: wrap;
+    }
+
+    .progress-row .summary-chip {
+        flex: 1 1 auto;
+    }
+
+    #workflow-track.progress-bar-lg {
+        flex: 1 1 100%;
+    }
+
+    .stage-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stage-banner-actions {
+        flex-wrap: wrap;
+    }
+
+    .stage-banner-actions .btn {
+        flex: 1 1 auto;
+    }
+
+    /* Tile size is a desktop nicety; the tag box stays */
+    .action-bar-right .tile-size-slider {
+        display: none;
+    }
+}

@@ -369,3 +369,9 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   A small ACTIVE stage segment now keeps its name and count. Paused state and stage menu looked at:
   fine. Not looked at: chip menus and the selection menu open (the script's selectors miss them),
   failed files, HEIC, touch gestures on a real phone.
+- CSS split (2026-12-11): `main.css` is now three files loaded in the same order, so the cascade
+  is unchanged: `tokens.css` (fonts + tokens), `main.css` (base component rules), `layout.css`
+  (the former "Round 2 layout" section onward: shell, banner, icons, narrow screens). All browser
+  scripts pass. NOT done: merging each layout.css override into the base rule it overrides (same
+  selector defined in both files), and the same for the "Round 2 viewer" section of viewport.css.
+  That and ES modules are the only structural items left; neither changes what the user sees.

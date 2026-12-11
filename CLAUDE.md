@@ -138,8 +138,9 @@ hides the failure.
 - Remaining work is tracked in `.planning/AUDIT-LEDGER.md`.
 
 ## Frontend conventions (Round 2, 2026-12)
-- Colours, fonts and radii come from the token block at the top of `app/static/css/main.css`.
-  Light and dark only. Accent (amber) is for the primary action; selection and focus are blue.
+- Colours, fonts and radii come from the token block in `app/static/css/tokens.css`.
+  `main.css` holds base component rules; `layout.css` loads after it and holds the shell, stage
+  banner and narrow-screen rules. Light and dark only. Accent (amber) is for the primary action; selection and focus are blue.
 - Shared state lives in `app/static/js/store.js` (`window.appStore`). Bind a handler field to it
   rather than keeping a second copy.
   It holds the job, mode, strict setting, counts, selection and whether the viewer is open.
