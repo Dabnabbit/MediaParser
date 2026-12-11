@@ -3449,3 +3449,110 @@ body.viewport-active .stage-banner {
     vertical-align: -0.125em;
     flex: none;
 }
+
+/* The stage you are in always shows its name and count, however small its share of the bar */
+.mode-segment.seg-small.active {
+    min-width: 132px;
+    flex-shrink: 0;
+}
+.mode-segment.seg-small.active .seg-label,
+.mode-segment.seg-small.active .seg-count {
+    display: inline;
+}
+
+/* ============================================
+   Narrow screens (tablets, phones on the home network)
+   ============================================ */
+@media (max-width: 900px) {
+    .action-bar,
+    .action-bar-left,
+    .action-bar-right {
+        flex-wrap: wrap;
+    }
+
+    .action-bar-left {
+        flex-shrink: 1;
+        min-width: 0;
+        row-gap: 8px;
+    }
+
+    .confidence-filters {
+        flex-wrap: wrap;
+        row-gap: 8px;
+    }
+
+    .stage-banner {
+        flex-wrap: wrap;
+    }
+}
+
+@media (max-width: 640px) {
+    .job-header {
+        height: auto;
+        min-height: 44px;
+        flex-wrap: wrap;
+        row-gap: 0;
+        padding: 6px var(--spacing-md);
+    }
+
+    .job-header-left {
+        flex: 1 1 100%;
+        gap: 12px;
+        justify-content: space-between;
+    }
+
+    .workflow-phases {
+        gap: 6px;
+        font-size: var(--text-sm);
+        min-width: 0;
+    }
+
+    .workflow-phases .phase-sep {
+        display: none;
+    }
+
+    .confidence-filters {
+        flex-wrap: wrap;
+    }
+
+    .job-header-center {
+        flex: 1 1 auto;
+        justify-content: flex-start;
+        overflow: hidden;
+    }
+
+    .job-progress {
+        padding-left: var(--spacing-md);
+        padding-right: var(--spacing-md);
+    }
+
+    .progress-row {
+        flex-wrap: wrap;
+    }
+
+    .progress-row .summary-chip {
+        flex: 1 1 auto;
+    }
+
+    #workflow-track.progress-bar-lg {
+        flex: 1 1 100%;
+    }
+
+    .stage-banner {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .stage-banner-actions {
+        flex-wrap: wrap;
+    }
+
+    .stage-banner-actions .btn {
+        flex: 1 1 auto;
+    }
+
+    /* Tile size is a desktop nicety; the tag box stays */
+    .action-bar-right .tile-size-slider {
+        display: none;
+    }
+}

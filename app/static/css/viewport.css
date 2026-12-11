@@ -1011,10 +1011,11 @@ body.viewport-details-open > .viewport-counter {
         transform: translateY(0);
     }
 
+    /* The photo sits in the stage between the bars and the sheet */
     body.viewport-details-open .thumbnail-grid.viewport-mode .thumbnail[data-vp-pos="current"],
     body.viewport-details-open .thumbnail-grid.viewport-mode .thumbnail.vp-current {
         left: 50%;
-        top: calc((50vh) / 2);
+        top: calc(var(--vp-top) + var(--vp-stage-h) / 2 + 18px);
     }
 
     body.viewport-details-open > .viewport-close {
@@ -1377,7 +1378,46 @@ body.viewport-details-open > .viewport-nav-arrow.nav-next {
     :root { --vp-panel-w: 320px; }
 }
 
+/* Phones: the panel is a bottom sheet, the photo gets the space above it */
 @media (max-width: 600px) {
-    .viewport-details-panel { top: auto; width: 100%; }
-    .thumbnail-grid.viewport-mode.with-details { --vp-stage-w: 100vw; }
+    .viewport-details-panel {
+        top: auto;
+        width: 100%;
+        max-height: 52vh;
+        overflow-y: auto;
+    }
+
+    .thumbnail-grid.viewport-mode,
+    .thumbnail-grid.viewport-mode.with-details {
+        --vp-stage-w: 100vw;
+        --vp-stage-h: calc(48vh - var(--vp-top));
+        --vp-current-width: calc(100vw - 32px);
+        --vp-current-height: calc(var(--vp-stage-h) - 60px);
+    }
+
+    /* Layout switching and key hints are for a keyboard and a wide screen */
+    .viewport-mode-toggle,
+    .viewport-hints {
+        display: none;
+    }
+
+    .viewport-counter,
+    body.viewport-details-open > .viewport-counter {
+        top: calc(var(--vp-top) + 10px);
+        left: 12px;
+        right: auto;
+        bottom: auto;
+        transform: none;
+    }
+
+    .viewport-close,
+    body.viewport-details-open > .viewport-close {
+        top: calc(var(--vp-top) + 6px);
+        right: 12px;
+        left: auto;
+    }
+
+    .viewport-close kbd {
+        display: none;
+    }
 }

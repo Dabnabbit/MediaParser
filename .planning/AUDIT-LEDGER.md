@@ -362,3 +362,10 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   `filterChange` / `filterCountsUpdated` events remain for "reload the grid" and "refresh the
   action bar"; they carry no state any more.
   REMAINING: ES modules; fold the "Round 2" CSS override sections into the base rules.
+- Narrow screens (2026-12-11): `scripts/e2e/shots-states.mjs` screenshots paused, the open stage
+  menu, and grid + viewer at 1024, 768 and 390 wide, and reports horizontal overflow. Was: 39px
+  overflow at 768, 417px at 390, viewer unusable on a phone. Now: no overflow at any of the three;
+  top bar wraps, banner stacks, filters wrap, viewer panel is a bottom sheet with the photo above.
+  A small ACTIVE stage segment now keeps its name and count. Paused state and stage menu looked at:
+  fine. Not looked at: chip menus and the selection menu open (the script's selectors miss them),
+  failed files, HEIC, touch gestures on a real phone.
