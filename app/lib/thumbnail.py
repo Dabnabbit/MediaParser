@@ -24,7 +24,7 @@ JPEG_QUALITY = int(os.environ.get('JPEG_QUALITY', 85))
 # Default thumbnail sizes
 SIZES = {
     'compact': (100, 100),
-    'medium': (150, 150),
+    'medium': (480, 480),  # sharp at the largest tile size on 2x screens
     'large': (200, 200),
 }
 

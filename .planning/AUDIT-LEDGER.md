@@ -93,13 +93,22 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
 - [ ] chown root-owned `app/static/css/viewport.css` (needs sudo; user)
 - [ ] Items deferred from Phase 4 (see above)
 
-## Phase 6 — visual overhaul  [TODO, needs user to pick a direction]
-- [ ] 2-3 static HTML mockups (upload, grid, viewport) for user to choose
-- [ ] Single token set; replace ~189 hard-coded colours; light + dark only
-- [ ] One SVG icon set (replace Unicode glyphs)
-- [ ] 480px thumbnails (tile slider goes to 240px); regenerate on demand
-- [ ] Focus-visible, ARIA labels, prefers-reduced-motion
-- [ ] Split `main.css` by component
+## Phase 6 — visual overhaul  [IN PROGRESS, feat/phase6-visual]
+- [x] Three direction mockups of the review screen published as a private canvas:
+      https://claude.ai/artifact/Xp9iaG4DyLiDbiAywfYVw3
+      A Darkroom (dark, dense, amber accent) / B Light table (light, airy, teal) /
+      C Contact sheet (white, ruled, numbered frames). WAITING ON USER TO PICK.
+- [x] Thumbnails generated at 480px (was 150). Existing thumbnails are NOT regenerated;
+      only new imports get the larger size.
+- [x] Baseline a11y in main.css: `:focus-visible` outline, `prefers-reduced-motion`
+- [ ] After the pick: one token set (colour/type/spacing/elevation); replace the 189
+      hard-coded colours; light + dark only (remove "legacy" and Windows XP themes and
+      their options in the theme select + theme.js)
+- [ ] One inline-SVG icon set replacing Unicode glyphs
+- [ ] ARIA labels on icon-only buttons; particles/sounds skip under reduced motion
+- [ ] Split main.css by component
+- [ ] Regenerate-on-demand for old 150px thumbnails
+- [ ] Browser pass over everything (nothing here has been seen rendered)
 
 ## Open notes
 - Dev DB was emptied by the old test fixtures; copy kept at
