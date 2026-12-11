@@ -415,3 +415,10 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
     `/media` read-only), or map the share on Maelstrom.
 - `.planning/HANDOFF-MAELSTROM.md` written for a Maelstrom session: Windows portable build (job 1)
   and, if asked, the QNAP scan (job 2). Fathom reaches Maelstrom with `ssh maelstrom`.
+- Fathom took Maelstrom's `feat/windows-build` (f6ab46c) by fast-forward into
+  `feat/phase6-visual` on 2026-12-11. On Fathom after it: 209 tests pass, `smoke.mjs` and
+  `check-odd-files.mjs` pass with no console errors (HEIC still gets its thumbnail on Linux).
+  The zip is not in git: `dist/MediaParser-Windows-v0.2.0.zip` on Maelstrom; worktree
+  `/home/dab/Projects/MediaParser-winbuild` kept there for further Windows work.
+  Windows build still open: the UI has not been opened in a Windows browser, and the review
+  steps were skipped (export was forced through the API).
