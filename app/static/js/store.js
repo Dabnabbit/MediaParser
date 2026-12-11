@@ -31,6 +31,8 @@
         mode: 'unreviewed',         // current workflow stage / view
         strictMode: readStrict(),   // later stages locked until earlier ones are empty
         counts: {},                 // file counts per mode, as last reported by the server
+        selection: new Set(),       // ids of the selected files (one Set, shared by every view)
+        viewerActive: false,        // the viewer is open over the grid
     };
 
     const subscribers = new Map();  // key -> Set<fn>
@@ -68,6 +70,22 @@
                     } catch (err) {
                         console.error(`appStore: subscriber for "${key}" failed`, err);
                     }
+                }
+            }
+        },
+
+        /**
+         * Tell subscribers that a value was changed in place (a Set or object
+         * mutated rather than replaced), which set() cannot see.
+         */
+        touch(key) {
+            const fns = subscribers.get(key);
+            if (!fns) return;
+            for (const fn of [...fns]) {
+                try {
+                    fn(state[key], state[key]);
+                } catch (err) {
+                    console.error(`appStore: subscriber for "${key}" failed`, err);
                 }
             }
         },

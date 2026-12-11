@@ -9,7 +9,7 @@
 
 class SelectionHandler {
     constructor() {
-        this.selectedIds = new Set();
+        // this.selectedIds is the store's selection (bound below the class)
         this.lastSelectedIndex = null;
         this.lastSelectedId = null;
 
@@ -25,18 +25,15 @@ class SelectionHandler {
         // ViewportController instance (initialized later when TileManager is ready)
         this.viewportController = null;
 
-        // Track current mode for action bar
-        this._currentMode = null;
+        // this._currentMode is the store's mode (bound below the class).
+        // A selection made in one mode must not carry into another, where
+        // the selected files are no longer visible but actions still hit them
+        window.appStore.subscribe('mode', () => {
+            if (this.selectedIds.size) this.clearSelection();
+        });
 
-        // Listen for mode changes to update action bar
-        window.addEventListener('filterChange', (e) => {
-            const newMode = e.detail?.mode || null;
-            // A selection made in one mode must not carry into another, where
-            // the selected files are no longer visible but actions still hit them
-            if (this._currentMode !== null && newMode !== this._currentMode && this.selectedIds?.size) {
-                this.clearSelection();
-            }
-            this._currentMode = newMode;
+        // Mode or visible confidence changed: refresh the action bar
+        window.addEventListener('filterChange', () => {
             this.updateModeActions();
         });
 
@@ -51,7 +48,6 @@ class SelectionHandler {
         // Set initial mode from filterHandler (may already be initialized)
         // Use microtask to ensure FilterHandler constructor has completed
         queueMicrotask(() => {
-            this._currentMode = window.filterHandler?.getCurrentMode() || 'unreviewed';
             this.updateModeActions();
         });
     }
@@ -276,11 +272,8 @@ class SelectionHandler {
 
     syncWithResultsHandler() {
         if (window.resultsHandler) {
-            window.resultsHandler.selectedFiles = new Set(this.selectedIds);
-            const tm = window.resultsHandler.getTileManager();
-            if (tm) {
-                tm.selectedIds = new Set(this.selectedIds);
-            }
+            // Every view reads the same Set from the store; just announce the change
+            window.appStore.touch('selection');
         }
     }
 
@@ -399,4 +392,6 @@ class SelectionHandler {
 }
 
 // Export for use in other modules
+window.appStore.bind(SelectionHandler.prototype, 'selectedIds', 'selection');
+window.appStore.bindReadOnly(SelectionHandler.prototype, '_currentMode', 'mode');
 window.SelectionHandler = SelectionHandler;

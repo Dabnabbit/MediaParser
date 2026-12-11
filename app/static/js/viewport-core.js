@@ -456,4 +456,5 @@ class ViewportController {
 }
 
 // Export for use in other modules
+window.appStore.bind(ViewportController.prototype, 'isActive', 'viewerActive');
 window.ViewportController = ViewportController;

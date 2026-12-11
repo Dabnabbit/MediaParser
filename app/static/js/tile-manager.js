@@ -40,7 +40,7 @@ class TileManager {
         this.fileOrder = [];           // Array of fileIds in display order
 
         // Selection state (survives re-renders)
-        this.selectedIds = new Set();
+        // this.selectedIds is the store's selection (bound below the class)
 
         // Virtual scroll manager
         this.virtualScroll = null;
@@ -206,7 +206,7 @@ class TileManager {
 
         // Store selection state
         if (selectedIds) {
-            this.selectedIds = new Set(selectedIds);
+            if (selectedIds !== this.selectedIds) this.selectedIds = new Set(selectedIds);
         }
 
         // Store ALL file data
@@ -576,4 +576,5 @@ class TileManager {
 }
 
 // Export for use in other modules
+window.appStore.bind(TileManager.prototype, 'selectedIds', 'selection');
 window.TileManager = TileManager;

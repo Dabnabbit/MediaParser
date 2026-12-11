@@ -10,7 +10,7 @@ class ResultsHandler {
     constructor() {
         this.jobId = null;
         this.summary = null;
-        this.selectedFiles = new Set();
+        // this.selectedFiles is the store's selection (bound below the class)
         this.lastSelectedIndex = null;
         this.tileSizePx = 150;
         this.allFiles = [];
@@ -473,6 +473,7 @@ class ResultsHandler {
 
 // The job under review is shared with FilterHandler through the app store.
 appStore.bind(ResultsHandler.prototype, 'jobId', 'reviewJobId');
+appStore.bind(ResultsHandler.prototype, 'selectedFiles', 'selection');
 
 // Initialize when DOM is ready
 if (document.readyState === 'loading') {

@@ -142,6 +142,9 @@ hides the failure.
   Light and dark only. Accent (amber) is for the primary action; selection and focus are blue.
 - Shared state lives in `app/static/js/store.js` (`window.appStore`). Bind a handler field to it
   rather than keeping a second copy.
+  It holds the job, mode, strict setting, counts, selection and whether the viewer is open.
+  After changing the selection Set in place, call `appStore.touch('selection')`.
+- Icons come from `app/static/js/icons.js`: `icon('name')` in JS, `data-icon="name"` in HTML.
 - The top bar (title, steps, stats, gear) is inside `#job-section` in `index.html`.
 
 ## Current Development Focus

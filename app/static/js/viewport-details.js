@@ -164,10 +164,7 @@ class ViewportDetailsPanel {
             }
         });
 
-        // Listen for filter mode changes
-        window.addEventListener('filterChange', (e) => {
-            this.currentMode = e.detail?.mode || window.filterHandler?.getCurrentMode();
-        });
+        // this.currentMode is a read-only view of the store's mode (bound below the class)
     }
 
     /**

@@ -353,3 +353,12 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   looked at). REMAINING on the overhaul: selection + viewer state into the store, ES modules, fold
   the "Round 2" override sections into the base CSS; checks of paused, failed files, HEIC, narrow
   widths, stage menus open.
+- Store, second pass (2026-12-11): `selection` (one Set shared by SelectionHandler.selectedIds,
+  TileManager.selectedIds, ResultsHandler.selectedFiles; `appStore.touch('selection')` after an
+  in-place change) and `viewerActive` (ViewportController.isActive) are in the store. The mode
+  copies in SelectionHandler and the details panel are gone; selection clears via
+  `subscribe('mode')`. `scripts/e2e/check-selection.mjs` covers it. All scripts + 207 tests pass.
+  Still per-handler: `visibleConfidence` (one owner, FilterHandler, so no duplicate to remove).
+  `filterChange` / `filterCountsUpdated` events remain for "reload the grid" and "refresh the
+  action bar"; they carry no state any more.
+  REMAINING: ES modules; fold the "Round 2" CSS override sections into the base rules.
