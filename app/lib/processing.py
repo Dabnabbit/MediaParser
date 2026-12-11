@@ -28,6 +28,29 @@ except ImportError:
     logger.warning("python-magic not available - file type detection limited to extensions")
 
 
+# ISO-BMFF "ftyp" brands for HEIF-family images. The libmagic bundled with
+# python-magic-bin (the Windows build) predates HEIC and reports these files as
+# application/octet-stream, which would reject every iPhone photo.
+_HEIF_BRANDS = {
+    b'heic': 'image/heic', b'heix': 'image/heic', b'heim': 'image/heic',
+    b'heis': 'image/heic', b'hevc': 'image/heic', b'hevx': 'image/heic',
+    b'mif1': 'image/heif', b'msf1': 'image/heif',
+    b'avif': 'image/avif', b'avis': 'image/avif',
+}
+
+
+def _sniff_heif(path: Path) -> Optional[str]:
+    """Return a HEIF-family MIME type read from the file header, or None."""
+    try:
+        with open(path, 'rb') as f:
+            header = f.read(12)
+    except OSError:
+        return None
+    if len(header) == 12 and header[4:8] == b'ftyp':
+        return _HEIF_BRANDS.get(header[8:12])
+    return None
+
+
 def detect_file_type_mismatch(file_path: Path | str) -> tuple[str, str, bool]:
     """
     Detect if file extension matches actual file type via magic bytes.
@@ -68,6 +91,9 @@ def detect_file_type_mismatch(file_path: Path | str) -> tuple[str, str, bool]:
     else:
         # Fallback: guess from extension
         mime_type = f"unknown/{extension}"
+
+    if not mime_type.startswith(('image/', 'video/')):
+        mime_type = _sniff_heif(path) or mime_type
 
     # Normalize detected type for comparison
     detected_base = mime_type.split('/')[1] if '/' in mime_type else mime_type

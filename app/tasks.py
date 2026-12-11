@@ -306,7 +306,8 @@ def process_import_job(job_id: int) -> dict:
                         file_id=file_obj.id
                     )
                     if thumb_path:
-                        thumbnail_path = str(thumb_path.relative_to(thumbnails_dir.parent))
+                        # Forward slashes: the frontend uses this as a URL path.
+                        thumbnail_path = thumb_path.relative_to(thumbnails_dir.parent).as_posix()
                     else:
                         logger.warning(f"Thumbnail generation failed for {file_obj.original_filename}")
 

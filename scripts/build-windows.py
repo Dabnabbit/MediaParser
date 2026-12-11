@@ -5,7 +5,7 @@ Cross-build script for MediaParser Windows portable package.
 Runs on WSL2/Linux and produces a Windows portable ZIP that contains:
 - Python 3.12 embeddable runtime (stdlib extracted, ._pth configured)
 - FFmpeg (gyan.dev essentials build)
-- ExifTool (standalone Windows executable from exiftool.org)
+- ExifTool (exiftool_files/ and the launcher exe committed in this repo)
 - All pip packages as Windows wheels (python-magic-bin instead of python-magic)
 - Application code, alembic migrations, config files
 
@@ -16,6 +16,7 @@ Usage:
 """
 
 import argparse
+import re
 import secrets
 import shutil
 import subprocess
@@ -30,13 +31,12 @@ from pathlib import Path
 PYTHON_VERSION = '3.12.10'
 PYTHON_URL = f'https://www.python.org/ftp/python/{PYTHON_VERSION}/python-{PYTHON_VERSION}-embed-amd64.zip'
 FFMPEG_URL = 'https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip'
-EXIFTOOL_VERSION = '13.50'
-EXIFTOOL_URL = f'https://sourceforge.net/projects/exiftool/files/exiftool-{EXIFTOOL_VERSION}_64.zip/download'
 
 BASE_DIR = Path(__file__).resolve().parent.parent  # Project root
 CACHE_DIR = BASE_DIR / '.build-cache'
 BUILD_DIR = BASE_DIR / 'build'
 DIST_DIR = BASE_DIR / 'dist'
+EXIFTOOL_LAUNCHER = BASE_DIR / 'scripts' / 'windows' / 'exiftool-launcher.exe'
 
 
 # ---------------------------------------------------------------------------
@@ -165,67 +165,43 @@ def download_ffmpeg(app_dir: Path) -> None:
 
 def setup_exiftool(app_dir: Path) -> None:
     """
-    Download standalone ExifTool Windows executable from exiftool.org.
+    Assemble ExifTool for Windows from files committed in this repository.
 
-    The standalone package contains exiftool(-k).exe (native launcher) and
-    an exiftool_files/ directory with embedded Perl + ExifTool scripts.
-    The native launcher handles stdin/stdout pipe inheritance correctly,
-    which is required by pyexiftool's stay-open protocol.
+    - exiftool_files/ (repo root): Perl runtime + ExifTool scripts.
+    - scripts/windows/exiftool-launcher.exe: the native launcher from the
+      official Windows package (shipped there as "exiftool(-k).exe"). It runs
+      exiftool_files/perl.exe exiftool_files/exiftool.pl from the folder it
+      sits in, and is not tied to an ExifTool version.
 
-    A .bat wrapper does NOT work because CMD.exe in the middle breaks
-    pyexiftool's piped subprocess communication.
+    Nothing is downloaded: exiftool.org and SourceForge only keep the current
+    release, so a pinned download URL stops working after the next release.
+
+    The native launcher is required because pyexiftool talks to ExifTool over
+    stdin/stdout (-stay_open). A .bat wrapper does NOT work: CMD.exe in the
+    middle breaks the pipes.
     """
     dst_dir = app_dir / 'tools' / 'exiftool'
     dst_dir.mkdir(parents=True, exist_ok=True)
 
-    cache_path = CACHE_DIR / f'exiftool-{EXIFTOOL_VERSION}_64.zip'
-    download_with_cache(EXIFTOOL_URL, cache_path)
+    src_files = BASE_DIR / 'exiftool_files'
+    for required in ('perl.exe', 'exiftool.pl'):
+        if not (src_files / required).is_file():
+            raise FileNotFoundError(f'{src_files / required} is missing')
+    if not EXIFTOOL_LAUNCHER.is_file():
+        raise FileNotFoundError(f'{EXIFTOOL_LAUNCHER} is missing')
 
-    print('  Extracting ExifTool ...')
-    temp_dir = BUILD_DIR / '_exiftool_tmp'
-    if temp_dir.exists():
-        shutil.rmtree(temp_dir)
-    temp_dir.mkdir(parents=True)
+    shutil.copy2(EXIFTOOL_LAUNCHER, dst_dir / 'exiftool.exe')
+    shutil.copytree(src_files, dst_dir / 'exiftool_files', dirs_exist_ok=True)
 
-    try:
-        with zipfile.ZipFile(cache_path) as zf:
-            zf.extractall(temp_dir)
-
-        # Find the launcher exe: exiftool(-k).exe
-        matches = list(temp_dir.rglob('exiftool(-k).exe'))
-        if not matches:
-            # Try alternate naming patterns
-            matches = [p for p in temp_dir.rglob('*.exe')
-                       if 'exiftool' in p.name.lower()]
-        if not matches:
-            raise FileNotFoundError(
-                'exiftool executable not found inside downloaded ZIP.\n'
-                f'Contents: {[p.name for p in temp_dir.iterdir()]}'
-            )
-
-        # Copy launcher as exiftool.exe
-        shutil.copy2(matches[0], dst_dir / 'exiftool.exe')
-
-        # Copy exiftool_files/ directory (Perl runtime + ExifTool scripts)
-        exiftool_files_src = None
-        for candidate in temp_dir.rglob('exiftool_files'):
-            if candidate.is_dir():
-                exiftool_files_src = candidate
-                break
-
-        if exiftool_files_src is None:
-            raise FileNotFoundError(
-                'exiftool_files/ directory not found inside downloaded ZIP.\n'
-                f'Contents: {[p.name for p in temp_dir.iterdir()]}'
-            )
-
-        shutil.copytree(exiftool_files_src, dst_dir / 'exiftool_files',
-                        dirs_exist_ok=True)
-
-        file_count = len(list(dst_dir.rglob('*')))
-        print(f'  ExifTool {EXIFTOOL_VERSION} set up at tools/exiftool/ ({file_count} files/dirs)')
-    finally:
-        shutil.rmtree(temp_dir, ignore_errors=True)
+    version = 'unknown'
+    match = re.search(
+        r"\$VERSION = '([\d.]+)'",
+        (src_files / 'lib' / 'Image' / 'ExifTool.pm').read_text(encoding='utf-8', errors='replace'),
+    )
+    if match:
+        version = match.group(1)
+    file_count = sum(1 for p in dst_dir.rglob('*') if p.is_file())
+    print(f'  ExifTool {version} set up at tools/exiftool/ ({file_count} files)')
 
 
 def install_packages(app_dir: Path) -> None:
@@ -236,7 +212,11 @@ def install_packages(app_dir: Path) -> None:
     """
     site_packages = app_dir / 'tools' / 'python' / 'Lib' / 'site-packages'
     wheels_dir = BUILD_DIR / '_wheels'
-    wheels_dir.mkdir(parents=True, exist_ok=True)
+    # Start empty: wheels left by an earlier build would be extracted too, and
+    # two versions of one package would end up mixed in site-packages.
+    if wheels_dir.exists():
+        shutil.rmtree(wheels_dir)
+    wheels_dir.mkdir(parents=True)
 
     # Parse requirements.txt
     req_file = BASE_DIR / 'requirements.txt'
@@ -299,6 +279,17 @@ def install_packages(app_dir: Path) -> None:
         with zipfile.ZipFile(whl) as zf:
             zf.extractall(site_packages)
         installed += 1
+
+    # A wheel may carry files under <name>.data/purelib|platlib/ that pip moves
+    # into site-packages on install (pillow-heif ships its DLLs this way; left
+    # in place, `import pillow_heif` fails with "DLL load failed"). Do the same.
+    for data_dir in site_packages.glob('*.data'):
+        for kind in ('purelib', 'platlib'):
+            src = data_dir / kind
+            if src.is_dir():
+                shutil.copytree(src, site_packages, dirs_exist_ok=True)
+        shutil.rmtree(data_dir)
+
     print(f'  {installed} packages installed to {site_packages.relative_to(BASE_DIR)}')
 
 

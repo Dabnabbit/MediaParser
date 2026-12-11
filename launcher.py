@@ -151,6 +151,10 @@ def main() -> None:
         '--host', default='127.0.0.1',
         help='Host to bind to (default: 127.0.0.1)',
     )
+    parser.add_argument(
+        '--no-browser', action='store_true',
+        help="Don't open the browser once the server is up",
+    )
 
     # Tuning flags — set as env vars for Flask/worker subprocesses
     parser.add_argument('--workers', type=int, default=None,
@@ -262,8 +266,9 @@ def main() -> None:
     server_ready = wait_for_server(url, timeout=30)
 
     if server_ready:
-        print('Opening browser...')
-        webbrowser.open(url)
+        if not args.no_browser:
+            print('Opening browser...')
+            webbrowser.open(url)
     else:
         logging.warning('Server did not respond within 30 seconds. Check logs above.')
 

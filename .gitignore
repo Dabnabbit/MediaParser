@@ -36,6 +36,8 @@ env/
 
 # Windows binaries (not used in Linux/Docker)
 *.exe
+# ...except the ExifTool launcher the Windows build packages
+!scripts/windows/exiftool-launcher.exe
 
 # Build artifacts (Windows portable build)
 build/

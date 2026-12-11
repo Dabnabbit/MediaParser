@@ -53,6 +53,7 @@ inside `__main__`.
 |------|---------|-------------|
 | `--port PORT` | 5000 | Listen port |
 | `--host HOST` | 127.0.0.1 | Bind address |
+| `--no-browser` | off | Don't open the browser once the server is up |
 | `--workers N` | 2 | Huey worker thread count |
 | `--max-upload-mb N` | 500 | Max upload size per request (MB) |
 | `--error-threshold F` | 0.10 | Halt job if error rate exceeds this |

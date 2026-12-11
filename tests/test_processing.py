@@ -295,3 +295,43 @@ class TestEndToEndProcessing:
 # Run tests if executed directly
 if __name__ == '__main__':
     pytest.main([__file__, '-v'])
+
+
+class TestHeifSniffing:
+    """The Windows build's libmagic does not know HEIC; the header is read instead."""
+
+    def test_heic_recognised_when_magic_reports_octet_stream(self, temp_dir, monkeypatch):
+        from app.lib import processing
+
+        heic = temp_dir / 'phone.heic'
+        heic.write_bytes(b'\x00\x00\x00\x18ftypheic\x00\x00\x00\x00mif1heic' + b'\x00' * 32)
+
+        class OldMagic:
+            @staticmethod
+            def from_file(path, mime=True):
+                return 'application/octet-stream'
+
+        monkeypatch.setattr(processing, 'magic', OldMagic, raising=False)
+        monkeypatch.setattr(processing, 'MAGIC_AVAILABLE', True)
+
+        extension, mime_type, _ = processing.detect_file_type_mismatch(heic)
+        assert extension == 'heic'
+        assert mime_type == 'image/heic'
+
+    def test_non_media_still_rejected(self, temp_dir, monkeypatch):
+        from app.lib import processing
+
+        junk = temp_dir / 'junk.heic'
+        junk.write_bytes(b'not a heif file at all, just bytes')
+
+        class OldMagic:
+            @staticmethod
+            def from_file(path, mime=True):
+                return 'application/octet-stream'
+
+        monkeypatch.setattr(processing, 'magic', OldMagic, raising=False)
+        monkeypatch.setattr(processing, 'MAGIC_AVAILABLE', True)
+
+        _, mime_type, is_mismatch = processing.detect_file_type_mismatch(junk)
+        assert mime_type == 'application/octet-stream'
+        assert is_mismatch

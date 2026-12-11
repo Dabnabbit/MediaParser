@@ -85,11 +85,30 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
 - [ ] Legacy pagination + `group_by` in `get_job_files`, `auto-confirm-high`, `/failed`
       endpoint, `Duplicate` model, `Job.retry_count` (model changes need a migration)
 - [ ] Collapse COUNT queries in `/api/jobs/<id>/files`; use `_apply_mode_filter` there
-- [ ] Windows build: SourceForge URL for ExifTool 13.50 is a 404. The committed
-      `exiftool_files/` (13.27) has `perl.exe` + `exiftool.pl` but NO `exiftool.exe`
-      launcher, which `launcher.py` and pyexiftool expect. Options: commit the launcher
-      exe next to it, or point EXIFTOOL_PATH at a tested wrapper. Must be done and
-      tested on Windows; not attempted here.
+- [x] Windows build (Maelstrom, 2026-12-11; zip kept there at
+      `/home/dab/Projects/MediaParser/dist/MediaParser-Windows-v0.2.0.zip`, 135 MB).
+      Changed:
+      - `build-windows.py` no longer downloads ExifTool. It packages the committed
+        `exiftool_files/` (13.27) with `scripts/windows/exiftool-launcher.exe`, the
+        "exiftool(-k).exe" of the official 13.50 package (it only starts
+        `exiftool_files\perl.exe exiftool.pl`, so it is not tied to a version).
+      - Wheel files under `<name>.data/platlib` are now installed; pillow-heif keeps its DLLs
+        there, so HEIC failed with "DLL load failed".
+      - `build/_wheels` is emptied first; old wheels were being extracted next to new ones.
+      - `processing.py` reads the HEIF header when libmagic does not report a media type:
+        python-magic-bin's libmagic calls HEIC `application/octet-stream` (2 new tests).
+      - `tasks.py` stores thumbnail paths with forward slashes.
+      - `launcher.py --no-browser`.
+      Ran: the build in WSL, and again with Windows Python 3.14 from an empty cache (3m38s).
+      The Windows-built zip, extracted to a path with spaces on Windows 11, started from
+      `MediaParser.bat`; through the API: upload of `tests/e2e-samples` + `tests/e2e-odd` + an
+      mp4, and a folder import from a Windows path; export; finalize.
+      Saw: 14 files, 1 failed (`empty.jpg`, expected); HEIC and mp4 got thumbnails; exports
+      carry DateTimeOriginal + OffsetTimeOriginal in local time (-04:00/-05:00), HEIC included;
+      the truncated JPEG was copied without metadata and reported. Fonts, tokens.css,
+      layout.css, store.js, icons.js, stage-banner.js, tz.py and tzdata are in the bundle and
+      `ZoneInfo('America/New_York')` works. 209 tests pass.
+      NOT done: the UI opened in a Windows browser; review steps (export was forced).
 - [ ] chown root-owned `app/static/css/viewport.css` (needs sudo; user)
 - [ ] Items deferred from Phase 4 (see above)
 
