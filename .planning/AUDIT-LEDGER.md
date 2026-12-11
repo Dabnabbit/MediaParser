@@ -132,3 +132,45 @@ Canvas page "Visual directions" also has, per style, the layered workflow bar ke
 and a stepper + tabs alternative (x2). User has NOT yet chosen a style or the workflow.
 Backend this needs: auto-accept high-confidence timestamps, auto-resolve exact groups,
 batch grouping for low-confidence files, incremental export.
+
+## Functional audit (2026-12-10, IN PROGRESS)
+User feedback on the workflow mockups: they dropped intentional design. The original
+(a) forces ONE direction because some decisions must precede others, (b) uses the layered
+bar to show decisions chipping away at the total, (c) has a tile badge system and tile
+selection/navigation that the mockups omitted. Also open: Duplicates and Similar should
+probably stay separate steps (my mockup merged them into "Look-alikes").
+The first audit was bug-only. Three background reviewers are writing a function-and-intent
+inventory to `.planning/inventory/`:
+  grid-tiles-selection.md, viewport.md, workflow-modes-locks.md
+NEXT: read those, report to user what the app deliberately does, list what the mockups
+dropped, THEN revise mockups against the inventory. Do not restyle or rebuild before that.
+Canvas (pages "Visual directions" and "Proposed workflow"):
+https://claude.ai/artifact/Xp9iaG4DyLiDbiAywfYVw3
+
+### Functional audit result (2026-12-10): inventories DONE
+All three files exist in `.planning/inventory/`. Fixed from them: full-res/video still used
+removed `/uploads/` route (a9f79a3); export resume enqueued the import task (this commit).
+Key intents to design against (see inventories for refs):
+- Order: Duplicates -> Similar -> Unreviewed (timestamps) -> Reviewed -> Export -> Finalize.
+  Reasons: kept copy inherits timestamp candidates from discarded copies; exact = easy
+  keep-one, similar = harder keep-many; H/M/L means match strength in group modes and
+  timestamp certainty in review modes, which only works because the stages do not overlap.
+- Bar is ONE object: upload fill -> processing fill -> segments -> green overlay -> export fill.
+  Reads [Reviewed | Unreviewed | Similar | Dupes], widths are FILE COUNTS, work is consumed
+  from the right, green grows from the left. Discarded/Failed are chips outside the bar.
+- Nothing auto-resolved at import (DUP-06); every bulk action confirms with counts.
+- Tile is the viewer (same element, grid stays behind). Mode-aware badges, group hue,
+  selection model, selection toolbar, tile size slider, three viewer modes (Compare/
+  Carousel/Fullscreen), mode-specific action sets, Confirm & Next with no skip.
+My "Proposed workflow" mockups violate: auto-resolve of copies, merged Look-alikes, bar
+proportional to steps not files, no badges/selection/viewer, batch dating, tag sidebar.
+Open bugs found by the inventories, NOT fixed (need user decision or a browser):
+- strict-workflow toggle shows unticked while lock is on (filters.js:45 vs settings.js:88)
+- no lock icon / unlock sound on locked segments although CLAUDE.md says so
+- "Confirm & Next" jumps to first file, not next (viewport-navigation.js:157-176)
+- cancelled/failed export or halted import leaves only "New"
+- single-file discard and similar-resolve skip timestamp-candidate merge
+- "Select all HIGH" in group modes uses timestamp confidence, chips show match confidence
+- similar badge looks clickable but has no handler; Reviewed mode cannot save a changed date
+NEXT: user to say whether to (a) restyle the existing design faithfully, or (b) change
+the workflow; then redraw mockups from the inventory.

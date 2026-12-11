@@ -178,8 +178,13 @@ def control_job(job_id):
             }), 400
 
         job.status = JobStatus.RUNNING
-        # Re-enqueue the job to continue processing
-        enqueue_import_job(job.id)
+        # Re-enqueue with the task that matches the job. Sending an export job
+        # to the import task would mark it complete without copying anything.
+        if job.job_type == 'export':
+            from app.tasks import enqueue_export_job
+            enqueue_export_job(job.id)
+        else:
+            enqueue_import_job(job.id)
         logger.info(f"Job {job_id} resumed by user")
 
     else:
