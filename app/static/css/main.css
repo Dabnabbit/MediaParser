@@ -3397,3 +3397,45 @@ body.viewport-active .action-bar {
 #ab-selection-btn.has-selection .chip-checkbox {
     color: var(--color-select);
 }
+
+/* Stage banner */
+.stage-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-lg);
+    padding: 10px 14px;
+    margin-bottom: var(--spacing-md);
+    background: var(--color-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--border-radius);
+}
+
+.stage-banner[hidden] {
+    display: none;
+}
+
+.stage-banner-copy {
+    margin: 0;
+    font-size: var(--text-lg);
+    color: var(--color-text-muted);
+}
+
+.stage-banner-step {
+    color: var(--color-text);
+}
+
+.stage-banner-actions {
+    display: flex;
+    flex: none;
+    gap: var(--spacing-sm);
+}
+
+.stage-banner-actions .btn {
+    min-height: 36px;
+    white-space: nowrap;
+}
+
+body.viewport-active .stage-banner {
+    visibility: hidden;
+}

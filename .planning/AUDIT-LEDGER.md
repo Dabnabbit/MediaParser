@@ -324,3 +324,9 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   phase 1 timestamp fixes got wrong dates (old exports wrote names/EXIF in UTC instead of local
   time, and mis-parsed offsets). Needs: where the old exported archive lives, and the old database
   (`instance/mediaparser.pre-recovery-20261210.db` is on Maelstrom only).
+- 2026-12-12, stage banner: `stage-banner.js` + `#stage-banner` above the grid, driven by the store
+  (mode, counts). Buttons call existing FilterHandler bulk methods, which confirm with counts.
+  `scripts/e2e/flow-banner.mjs` covers the duplicates action. The dates "Accept all H" button is
+  untested in a browser: the synthetic samples have no H dates.
+  Remaining from the boards: SVG icon set, date UNDER the tile. Remaining structural: selection and
+  viewer state into the store, ES modules, fold the "Round 2" override sections into the base rules.
