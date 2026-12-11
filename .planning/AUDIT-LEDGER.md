@@ -316,3 +316,11 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
 - GSD: user said (2026-12-12) it is no longer useful here. Its hooks are still configured globally in
   `/root/.claude/settings.json` (they write `.planning/STATE.md` and print context warnings); not
   removed, because that file covers every project on this machine. STATE.md edits are left uncommitted.
+- 2026-12-12, later: date on each grid tile (inside the tile, bottom edge; the board drew it under
+  the tile, which needs non-square rows in the virtual scroller, so not done that way); filename is
+  the panel title; counter reads "Copy 1 of 2 in this group" / "File 1 of 3 unreviewed". GSD hooks
+  and status line removed from `/root/.claude/settings.json` (backup beside it).
+- NEXT TASK FROM USER (2026-12-12): after the overhaul, work out whether files exported BEFORE the
+  phase 1 timestamp fixes got wrong dates (old exports wrote names/EXIF in UTC instead of local
+  time, and mis-parsed offsets). Needs: where the old exported archive lives, and the old database
+  (`instance/mediaparser.pre-recovery-20261210.db` is on Maelstrom only).

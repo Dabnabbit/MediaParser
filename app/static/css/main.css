@@ -3358,3 +3358,42 @@ body.viewport-active .action-bar {
 [data-state="idle"] .job-header {
     border-bottom: 1px solid var(--color-border);
 }
+
+/* Date on every grid tile; the filename takes its place when the tile is selected */
+.thumbnail-date {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 14px 6px 4px;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--on-photo);
+    background: var(--photo-fade);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.thumbnail.selected .thumbnail-date,
+.thumbnail-grid.viewport-mode .thumbnail[data-vp-pos="current"] .thumbnail-date,
+.thumbnail-grid.viewport-mode.view-compare .thumbnail[data-vp-pos] .thumbnail-date {
+    opacity: 0;
+}
+
+.thumbnail-filename {
+    text-align: left;
+    padding: 14px 6px 4px;
+    font-size: var(--text-xs);
+    color: var(--on-photo);
+}
+
+/* Something is selected: the selection control takes the selection colour */
+#ab-selection-btn.has-selection {
+    border-color: var(--color-select);
+}
+#ab-selection-btn.has-selection .chip-checkbox {
+    color: var(--color-select);
+}

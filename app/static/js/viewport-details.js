@@ -26,7 +26,7 @@ class ViewportDetailsPanel {
         this.panel.className = 'viewport-details-panel';
         this.panel.innerHTML = `
             <header class="vp-panel-header">
-                <h3>File Details</h3>
+                <h3 id="vp-filename" class="vp-filename">File details</h3>
                 <button class="vp-panel-close" title="Close panel">&times;</button>
             </header>
             <div class="vp-panel-content">
@@ -34,8 +34,6 @@ class ViewportDetailsPanel {
                 <section class="vp-detail-section">
                     <h4>File</h4>
                     <dl class="vp-detail-list">
-                        <dt>Name</dt>
-                        <dd id="vp-filename" class="vp-filename">-</dd>
                         <dt>Size</dt>
                         <dd id="vp-filesize">-</dd>
                         <dt>Type</dt>

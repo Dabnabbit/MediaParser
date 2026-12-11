@@ -222,8 +222,22 @@ class Tile {
                      draggable="false">
                 ${isVideo ? '<div class="video-play-overlay"><span class="play-icon">&#9654;</span></div>' : ''}
             </div>
+            <div class="thumbnail-date">${Tile.formatDate(file)}</div>
             <div class="thumbnail-filename">${this.escapeHtml(file.original_filename)}</div>
         `;
+    }
+
+    /**
+     * Date shown on the tile: the confirmed date if there is one, else the
+     * detected one. Same zone as the details panel (the browser's).
+     */
+    static formatDate(file) {
+        const value = file?.final_timestamp || file?.detected_timestamp;
+        if (!value) return 'no date';
+        const d = new Date(value);
+        if (isNaN(d)) return 'no date';
+        const p = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
     }
 
     // ==========================================
@@ -460,6 +474,8 @@ class Tile {
      */
     updateFile(updates) {
         this.file = { ...this.file, ...updates };
+        const dateEl = this.element?.querySelector('.thumbnail-date');
+        if (dateEl) dateEl.textContent = Tile.formatDate(this.file);
         this.updateBadges();
     }
 

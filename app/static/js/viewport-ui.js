@@ -126,7 +126,13 @@
      */
     proto.updateUI = function() {
         if (this.counter) {
-            this.counter.textContent = `${this.currentIndex + 1} / ${this.navigationFiles.length}`;
+            const at = this.currentIndex + 1;
+            const of = this.navigationFiles.length;
+            const mode = window.appStore?.get('mode');
+            // In the group stages the viewer walks one group; elsewhere, the whole stage
+            this.counter.textContent = (mode === 'duplicates' || mode === 'similar')
+                ? `Copy ${at} of ${of} in this group`
+                : `File ${at} of ${of}${mode ? ' ' + mode : ''}`;
         }
     };
 
