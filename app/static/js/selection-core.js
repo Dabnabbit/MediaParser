@@ -30,7 +30,13 @@ class SelectionHandler {
 
         // Listen for mode changes to update action bar
         window.addEventListener('filterChange', (e) => {
-            this._currentMode = e.detail?.mode || null;
+            const newMode = e.detail?.mode || null;
+            // A selection made in one mode must not carry into another, where
+            // the selected files are no longer visible but actions still hit them
+            if (this._currentMode !== null && newMode !== this._currentMode && this.selectedIds?.size) {
+                this.clearSelection();
+            }
+            this._currentMode = newMode;
             this.updateModeActions();
         });
 

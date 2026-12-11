@@ -48,8 +48,9 @@ class Config:
     BATCH_COMMIT_SIZE = 10  # Files per database commit
     ERROR_THRESHOLD = float(os.environ.get('ERROR_THRESHOLD', 0.10))  # Halt job if error rate exceeds this
 
-    # Debug mode (enables debug UI features)
-    DEBUG_MODE = False
+    # Destructive debug endpoints (clear database / clear storage) and their
+    # UI. Opt-in only: running in development mode is not enough.
+    DEBUG_MODE = os.environ.get('MEDIAPARSER_DEBUG') == '1'
 
     @classmethod
     def validate_timezone(cls):
@@ -65,7 +66,6 @@ class DevelopmentConfig(Config):
     """Development environment configuration."""
 
     DEBUG = True
-    DEBUG_MODE = True  # Enables debug features in UI (db clear, stats)
     SQLALCHEMY_ECHO = True
 
 
@@ -73,7 +73,6 @@ class ProductionConfig(Config):
     """Production environment configuration."""
 
     DEBUG = False
-    DEBUG_MODE = False  # Disable debug features in production
 
 
 # Configuration dictionary for easy lookup

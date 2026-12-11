@@ -47,6 +47,9 @@ class TagsHandler {
             // Enter key adds tag
             this.quickTagInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
+                    // A highlighted suggestion is picked by the autocomplete
+                    // handler; submitting here would save the half-typed text
+                    if (this.quickTagInput._acActiveIndex >= 0) return;
                     e.preventDefault();
                     this.addQuickTag();
                 }

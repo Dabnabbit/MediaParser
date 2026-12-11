@@ -490,14 +490,10 @@ class FilterHandler {
                 mode: mode,
                 confidence: 'high,medium,low,none',
                 sort: 'detected_timestamp',
-                order: 'asc',
-                limit: 10000
+                order: 'asc'
             });
 
-            const response = await fetch(`/api/jobs/${jobId}/files?${params}`);
-            if (!response.ok) throw new Error('Failed to fetch files');
-
-            const data = await response.json();
+            const data = await window.fetchAllJobFiles(jobId, params);
             const files = data.files || [];
 
             // Group files by group key
@@ -596,14 +592,10 @@ class FilterHandler {
                 mode: mode,
                 confidence: 'high,medium,low,none',
                 sort: 'detected_timestamp',
-                order: 'asc',
-                limit: 10000
+                order: 'asc'
             });
 
-            const response = await fetch(`/api/jobs/${jobId}/files?${params}`);
-            if (!response.ok) throw new Error('Failed to fetch files');
-
-            const data = await response.json();
+            const data = await window.fetchAllJobFiles(jobId, params);
             const fileIds = (data.files || []).map(f => f.id);
 
             if (fileIds.length === 0) return;

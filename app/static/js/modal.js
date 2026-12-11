@@ -22,6 +22,47 @@ window.escapeHtml = function(value) {
 };
 
 /**
+ * Fetch every file matching a job file-list query, paging through the API.
+ *
+ * The server caps one response (see MAX_FILES_PER_REQUEST), so asking for a
+ * huge limit silently truncates. Returns the first page's payload (counts,
+ * totals) with `files` holding all pages. Throws on any failed request.
+ *
+ * @param {number} jobId
+ * @param {URLSearchParams|Object} params - mode, confidence, sort, order, tag
+ */
+/** True while a modal dialog is on screen. Global shortcuts must stand down. */
+window.isModalOpen = function() {
+    return !!document.querySelector('.modal-backdrop');
+};
+
+window.fetchAllJobFiles = async function(jobId, params) {
+    const PAGE_SIZE = 2000;
+    const query = new URLSearchParams(params);
+    query.set('limit', PAGE_SIZE);
+
+    let first = null;
+    const files = [];
+    let offset = 0;
+
+    while (true) {
+        query.set('offset', offset);
+        const response = await fetch(`/api/jobs/${jobId}/files?${query}`);
+        if (!response.ok) throw new Error(`Failed to load files (${response.status})`);
+        const page = await response.json();
+        if (!first) first = page;
+
+        const batch = page.files || [];
+        files.push(...batch);
+        offset += batch.length;
+        if (batch.length === 0 || offset >= (page.total || 0)) break;
+    }
+
+    first.files = files;
+    return first;
+};
+
+/**
  * Show a modal dialog.
  *
  * @param {Object} options

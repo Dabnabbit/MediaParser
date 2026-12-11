@@ -880,7 +880,14 @@ def resolve_similar_group(group_id):
         if f.id in keep_ids:
             kept += 1
         else:
+            # Same state as any other discard: not reviewed, in no group
             f.discarded = True
+            f.reviewed_at = None
+            f.final_timestamp = None
+            old_exact = f.exact_group_id
+            f.exact_group_id = None
+            if old_exact:
+                _cleanup_exact_orphans({old_exact}, job_ids=[j.id for j in f.jobs])
             discarded += 1
 
     db.session.commit()

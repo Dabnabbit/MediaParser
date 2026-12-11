@@ -421,15 +421,25 @@ class ProgressHandler {
     }
 
     async poll() {
-        if (!this.jobId) return;
+        const jobId = this.jobId;
+        if (!jobId) return;
+
+        // One request at a time: a slow response must not overlap the next tick
+        if (this._pollInFlight) return;
+        this._pollInFlight = true;
 
         try {
             const pollStart = performance.now();
-            const response = await fetch(`/api/progress/${this.jobId}`);
+            const response = await fetch(`/api/progress/${jobId}`);
             const pollDuration = Math.round(performance.now() - pollStart);
+
+            // Polling was stopped or moved to another job while we waited
+            if (this.jobId !== jobId) return;
 
             if (response.ok) {
                 const data = await response.json();
+                if (this.jobId !== jobId) return;
+                this._pollFailures = 0;
                 console.log(
                     `Poll #${this.fastPollCount} | ${data.status} | ` +
                     `${data.progress_current}/${data.progress_total} | ` +
@@ -471,14 +481,33 @@ class ProgressHandler {
                         this.setState('failed');
                     }
                 }
-            } else {
-                console.error('Failed to fetch progress');
+            } else if (response.status === 404) {
+                // The job no longer exists (e.g. database cleared)
                 this.stopPolling();
+                this.setState('failed');
+                window.showToast('This job no longer exists on the server.', 'error', 8000);
+            } else {
+                this.handlePollFailure(`server returned ${response.status}`);
             }
         } catch (error) {
-            console.error('Polling error:', error);
+            if (this.jobId === jobId) this.handlePollFailure(error.message);
+        } finally {
+            this._pollInFlight = false;
         }
     }
+
+    /**
+     * A failed poll is retried on the normal schedule. After several in a
+     * row the user is told once, instead of the page sitting on "processing".
+     */
+    handlePollFailure(reason) {
+        this._pollFailures = (this._pollFailures || 0) + 1;
+        console.error(`Polling error (${this._pollFailures} in a row): ${reason}`);
+        if (this._pollFailures === 5) {
+            window.showToast('Lost contact with the server. Still retrying…', 'error', 8000);
+        }
+    }
+
 
     updateUI(data) {
         const status = data.status.toUpperCase();
@@ -725,9 +754,17 @@ class ProgressHandler {
                 console.log('Finalize result:', finalizeResult.stats);
             } else {
                 console.warn('Finalize failed, export still succeeded');
+                window.showToast('Export finished, but cleanup failed. Your exported files are safe; working files were left in place.', 'error', 10000);
             }
         } catch (error) {
             console.warn('Finalize request failed:', error);
+            window.showToast('Export finished, but cleanup could not be reached. Your exported files are safe.', 'error', 10000);
+        }
+
+        // The export copies files even when their metadata could not be
+        // updated; say so rather than reporting a clean export
+        if (data?.warning) {
+            window.showToast(data.warning, 'error', 12000);
         }
 
         // Clean up export fill

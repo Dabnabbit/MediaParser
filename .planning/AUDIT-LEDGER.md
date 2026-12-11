@@ -45,32 +45,30 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
 - Note: runner token lives in Setting `job_<id>_runner`; tasks are no longer retried by Huey.
 - Not verified: docker-compose change (worker SKIP_MIGRATIONS + depends_on web) was not run.
 
-## Phase 4 — frontend correctness and security  [TODO]
-- [ ] Bind 127.0.0.1 by default (`run.py`); debug endpoints behind explicit flag
-- [ ] Bulk review respects mode filter; "accept" never overwrites a manual timestamp
-      (`jobs.py` bulk_review + `selection-actions.js:331`, `filters.js:636-654`)
-- [ ] Key handlers ignore keys while a modal is open (`selection-events.js:56-98`,
-      `viewport-ui.js:233`); capture target file ID before confirm
-      (`viewport-details.js` discardFile / markNotDuplicate / markNotSimilar)
-- [ ] Clear selection on mode change (`selection-core.js:32`); "keep this, discard
-      others" acts on the group only (`selection-core.js:123`, `viewport-details.js:721,857`)
-- [ ] Reload file list after grid discard (`selection-actions.js:54-61`)
-- [ ] Sequence `loadFile` requests (`viewport-details.js:226-243`)
-- [ ] Polling: no overlap, backoff on error, visible failure (`progress.js:403-481`)
-- [ ] `advanceToNextGroup` try/finally (`viewport-details.js:1046-1141`)
-- [ ] Page file list instead of `limit=10000` (`results.js:150`, `filters.js:494,600`,
-      `selection-actions.js:126`); cap `limit` server-side
-- [ ] Chunk large uploads; handle 413 and non-JSON errors (`upload.js:207`)
-- [ ] Folder drag-and-drop traversal (`upload.js` handleDrop)
-- [ ] Tag autocomplete Enter order (`tags.js:48` vs `:94`)
-- [ ] Finalize-failure message (`progress.js:743-746`)
-- [ ] `similar_confidence` -> `similar_group_confidence` (`viewport-details.js:418`)
-- [ ] Surface export metadata warnings (job.error_message) in the UI
-- [ ] `/api/progress` duplicate_groups query returns 0/1, not a count (`api.py`)
-- [ ] `get_job_files`: int() on page/per_page can 500
-- [ ] Single-file discard: accumulate metadata like bulk; resolve_similar_group
-      discard should clear review fields; undiscard restores only SHA groups
-- [ ] Browser-test all frontend changes from phases 2 and 4
+## Phase 4 — frontend correctness and security  [DONE except deferred items, fix/phase4-frontend-security]
+- [x] `run.py` binds 127.0.0.1 by default; debug endpoints need `MEDIAPARSER_DEBUG=1`
+- [x] Bulk review respects mode (+confidence) filter; accept skips already-reviewed files
+- [x] Key handlers stand down while a modal is open (`window.isModalOpen`)
+- [x] File ID captured before confirm in discardFile / markNotDuplicate / markNotSimilar
+- [x] Selection cleared on mode change; "keep this" limited to the current group
+- [x] File list reloaded after grid discard
+- [x] `loadFile` request sequencing; `advanceToNextGroup` try/finally
+- [x] Polling: no overlap, stale-response guard, retry + toast, 404 handling
+- [x] `window.fetchAllJobFiles` pages the list (server cap 2000); all 5 call sites
+- [x] Upload: 413 / non-JSON error messages; folder drag-and-drop traversal
+- [x] Tag autocomplete Enter; finalize-failure toast; export metadata warning toast
+- [x] `similar_group_confidence` field name; duplicate_groups count; paging int parse
+- [x] resolve_similar_group discard clears review/exact-group state
+- DEFERRED (move to Phase 5 or later):
+  - [ ] Chunk large uploads into several requests (needs an "append to job" API)
+  - [ ] Single-file discard should accumulate metadata like bulk discard
+  - [ ] Undiscard restores only SHA256 groups (not perceptual/similar groups)
+  - [ ] `get_job_files` still has its own mode if/elif chain; switch to `_apply_mode_filter`
+  - [ ] `quickstart.sh`/docs: mention `--host 0.0.0.0` for LAN use; Docker unaffected (gunicorn)
+- NOT VERIFIED: none of the frontend JS from phases 2-4 has been run in a browser
+  (no browser on this machine). Syntax-checked with `node --check` only. Needs a
+  manual pass: upload (files, folder picker, folder drop), grid, viewport
+  full-res + video, discard/keep flows, bulk review, export + finalize.
 
 ## Phase 5 — cleanup  [TODO]
 - [ ] Remove `examination.js`, `debug-viewport.js`, legacy renderer in

@@ -74,14 +74,19 @@ def get_progress(job_id):
             for level in ConfidenceLevel
         }
 
-        # Get duplicate count
-        duplicate_count = db.session.execute(
-            db.select(db.func.count(db.distinct(File.file_hash_sha256)))
+        # Number of exact-duplicate groups still holding 2+ files
+        group_sizes = (
+            db.select(File.exact_group_id)
             .join(File.jobs)
             .where(Job.id == job_id)
-            .where(File.file_hash_sha256.isnot(None))
-            .group_by(File.file_hash_sha256)
+            .where(File.exact_group_id.isnot(None))
+            .where(File.discarded == False)  # noqa: E712
+            .group_by(File.exact_group_id)
             .having(db.func.count(File.id) > 1)
+            .subquery()
+        )
+        duplicate_count = db.session.execute(
+            db.select(db.func.count()).select_from(group_sizes)
         ).scalar() or 0
 
         # Get failed file count
@@ -97,6 +102,11 @@ def get_progress(job_id):
             'success_count': job.progress_current - failed_count,
             'error_count': failed_count,
         }
+
+        # Completed jobs use error_message for non-fatal notes (e.g. export
+        # metadata that could not be written)
+        if job.status == JobStatus.COMPLETED and job.error_message:
+            response['warning'] = job.error_message
 
         if job.completed_at and job.started_at:
             duration = job.completed_at - job.started_at

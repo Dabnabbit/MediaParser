@@ -226,6 +226,11 @@ class ViewportDetailsPanel {
     async loadFile(file) {
         if (!file) return;
 
+        // Only the most recent request may update the panel. During fast
+        // navigation an older response can arrive last and would otherwise
+        // make the panel (and its actions) point at a file that is not shown.
+        const requestSeq = this._loadSeq = (this._loadSeq || 0) + 1;
+
         // If we only have basic data, fetch full details
         // Check for timestamp_options since that's not included in file listings
         if (!file.timestamp_options && file.id) {
@@ -238,6 +243,8 @@ class ViewportDetailsPanel {
                 console.error('Error fetching file details:', error);
             }
         }
+
+        if (requestSeq !== this._loadSeq) return;
 
         this.currentFile = file;
         this.renderFileDetails();
@@ -415,7 +422,7 @@ class ViewportDetailsPanel {
         this.elements.similarType.setAttribute('data-type', groupType);
 
         // Confidence
-        const confidence = file.similar_confidence || 'medium';
+        const confidence = file.similar_group_confidence || 'medium';
         this.elements.similarConfidence.textContent = `${confidence} confidence`;
     }
 
@@ -650,8 +657,22 @@ class ViewportDetailsPanel {
         }
     }
 
+    /**
+     * Narrow a navigation set to the files in the current file's group.
+     * With a multi-file selection the navigation set is the selection, which
+     * can span several groups; "discard others" must never reach beyond one.
+     */
+    _groupMembers(allIds, field) {
+        const groupId = this.currentFile?.[field];
+        const data = window.selectionHandler?.viewportController?.tileManager?.allFileData;
+        if (!groupId || !data) return [this.currentFile.id];
+        return allIds.filter(id => data.get(id)?.[field] === groupId);
+    }
+
     async discardFile() {
         if (!this.currentFile) return;
+        // Captured now: the confirmation names this file, so act on this file
+        const fileId = this.currentFile.id;
 
         const btn = this.elements.actionsFooter.querySelector('#vp-discard');
         const { confirmed } = await showModal({
@@ -666,7 +687,7 @@ class ViewportDetailsPanel {
         if (btn) btn.disabled = true;
 
         try {
-            const response = await fetch(`/api/files/${this.currentFile.id}/discard`, {
+            const response = await fetch(`/api/files/${fileId}/discard`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' }
             });
@@ -718,7 +739,7 @@ class ViewportDetailsPanel {
         if (!viewportController) return;
 
         // Get all files in the navigation set (the duplicate group)
-        const allIds = viewportController.navigationFiles;
+        const allIds = this._groupMembers(viewportController.navigationFiles, 'exact_group_id');
         const currentId = this.currentFile.id;
         const othersToDiscard = allIds.filter(id => id !== currentId);
 
@@ -778,6 +799,7 @@ class ViewportDetailsPanel {
 
     async markNotDuplicate() {
         if (!this.currentFile) return;
+        const fileId = this.currentFile.id;
 
         const filename = this.currentFile.original_filename;
         const btn = this.elements.actionsFooter.querySelector('#vp-not-duplicate');
@@ -797,7 +819,7 @@ class ViewportDetailsPanel {
             const response = await fetch('/api/files/bulk/not-duplicate', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ file_ids: [this.currentFile.id] })
+                body: JSON.stringify({ file_ids: [fileId] })
             });
 
             if (!response.ok) throw new Error('Failed to remove from duplicate group');
@@ -806,7 +828,7 @@ class ViewportDetailsPanel {
             const viewportController = window.selectionHandler?.viewportController;
             if (viewportController) {
                 const newNavFiles = viewportController.navigationFiles.filter(
-                    id => id !== this.currentFile.id
+                    id => id !== fileId
                 );
 
                 if (newNavFiles.length <= 1) {
@@ -854,7 +876,7 @@ class ViewportDetailsPanel {
         }
 
         // Get all files in the navigation set (the similar group)
-        const allIds = viewportController.navigationFiles;
+        const allIds = this._groupMembers(viewportController.navigationFiles, 'similar_group_id');
         const currentId = this.currentFile.id;
         const othersToDiscard = allIds.filter(id => id !== currentId);
 
@@ -955,6 +977,7 @@ class ViewportDetailsPanel {
 
     async markNotSimilar() {
         if (!this.currentFile) return;
+        const fileId = this.currentFile.id;
 
         const filename = this.currentFile.original_filename;
         const btn = this.elements.actionsFooter.querySelector('#vp-not-similar');
@@ -974,7 +997,7 @@ class ViewportDetailsPanel {
             const response = await fetch('/api/files/bulk/not-similar', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ file_ids: [this.currentFile.id] })
+                body: JSON.stringify({ file_ids: [fileId] })
             });
 
             if (!response.ok) throw new Error('Failed to remove from similar group');
@@ -983,7 +1006,7 @@ class ViewportDetailsPanel {
             const viewportController = window.selectionHandler?.viewportController;
             if (viewportController) {
                 const newNavFiles = viewportController.navigationFiles.filter(
-                    id => id !== this.currentFile.id
+                    id => id !== fileId
                 );
 
                 if (newNavFiles.length <= 1) {
@@ -1044,6 +1067,17 @@ class ViewportDetailsPanel {
      * If no more groups remain, exit viewport and auto-switch mode.
      */
     async advanceToNextGroup() {
+        try {
+            await this._advanceToNextGroup();
+        } catch (error) {
+            console.error('Error advancing to next group:', error);
+        } finally {
+            // Must never stay set: results.js skips its viewportExit refresh while it is
+            this._advancingGroup = false;
+        }
+    }
+
+    async _advanceToNextGroup() {
         const viewportController = window.selectionHandler?.viewportController;
         const currentMode = window.filterHandler?.getCurrentMode();
 
@@ -1070,11 +1104,13 @@ class ViewportDetailsPanel {
         if (hasMoreInCurrentMode && viewportController?.isActive) {
             // Fetch updated file list without rebuilding the grid
             const filterParams = window.filterHandler?.getQueryParams() || new URLSearchParams();
-            filterParams.set('offset', 0);
-            filterParams.set('limit', 10000);
-            const response = await fetch(`/api/jobs/${jobId}/files?${filterParams}`);
-            if (response.ok) {
-                const data = await response.json();
+            let data = null;
+            try {
+                data = await window.fetchAllJobFiles(jobId, filterParams);
+            } catch (error) {
+                console.error('Error loading next group:', error);
+            }
+            if (data) {
                 const files = data.files || [];
 
                 // Inject file data into TileManager so ensureTile() can create tiles

@@ -23,6 +23,65 @@ logger = logging.getLogger(__name__)
 jobs_bp = Blueprint('jobs', __name__)
 
 
+# Upper bound for one page of the file list
+MAX_FILES_PER_REQUEST = 2000
+
+VALID_MODES = ('duplicates', 'similar', 'unreviewed', 'reviewed', 'discarded', 'failed')
+
+
+def _apply_mode_filter(query, mode):
+    """Restrict a File query to one workflow mode (the grid's mode segments)."""
+    if mode == 'duplicates':
+        return query.filter(
+            File.exact_group_id.isnot(None),
+            File.discarded == False,  # noqa: E712
+            File.processing_error.is_(None)
+        )
+    if mode == 'similar':
+        return query.filter(
+            File.similar_group_id.isnot(None),
+            File.discarded == False,  # noqa: E712
+            File.processing_error.is_(None)
+        )
+    if mode == 'unreviewed':
+        return query.filter(
+            File.reviewed_at.is_(None),
+            File.discarded == False,  # noqa: E712
+            File.processing_error.is_(None),
+            File.exact_group_id.is_(None),
+            File.similar_group_id.is_(None)
+        )
+    if mode == 'reviewed':
+        return query.filter(
+            File.reviewed_at.isnot(None),
+            File.discarded == False,  # noqa: E712
+            File.processing_error.is_(None)
+        )
+    if mode == 'discarded':
+        return query.filter(File.discarded == True)  # noqa: E712
+    if mode == 'failed':
+        return query.filter(File.processing_error.isnot(None))
+    return query
+
+
+def _apply_confidence_filter(query, mode, confidence_filter):
+    """Apply the grid's confidence filter. Group modes filter on group confidence."""
+    values = [c.strip().lower() for c in (confidence_filter or '').split(',') if c.strip()]
+    if not values:
+        return query
+    if mode in ('duplicates', 'similar'):
+        column = File.exact_group_confidence if mode == 'duplicates' else File.similar_group_confidence
+        levels = [v for v in values if v in ('high', 'medium', 'low')]
+        return query.filter(column.in_(levels)) if levels else query
+    levels = []
+    for value in values:
+        try:
+            levels.append(ConfidenceLevel(value))
+        except ValueError:
+            pass
+    return query.filter(File.confidence.in_(levels)) if levels else query
+
+
 @jobs_bp.route('/api/jobs/<int:job_id>', methods=['GET'])
 def get_job_status(job_id):
     """
@@ -185,10 +244,10 @@ def get_job_files(job_id):
 
     if use_offset_mode:
         offset = max(0, offset)
-        limit = max(1, limit or 50)
+        limit = min(MAX_FILES_PER_REQUEST, max(1, limit or 50))
     else:
-        page = max(1, int(request.args.get('page', 1)))
-        per_page = min(200, max(1, int(request.args.get('per_page', 50))))
+        page = max(1, request.args.get('page', 1, type=int) or 1)
+        per_page = min(200, max(1, request.args.get('per_page', 50, type=int) or 50))
 
     # Build base query
     query = db.session.query(File).join(
@@ -782,45 +841,27 @@ def bulk_review(job_id):
                 'error': f'Invalid confidence level: {confidence_level}',
                 'valid_levels': ['high', 'medium', 'low', 'none']
             }), 400
+        # Stay inside the mode the user is looking at; without this the action
+        # would reach files in other modes that happen to share the level.
+        mode = data.get('mode')
+        if mode is not None:
+            if mode not in VALID_MODES:
+                return jsonify({'error': f'Invalid mode: {mode}', 'valid_modes': list(VALID_MODES)}), 400
+            query = _apply_mode_filter(query, mode)
         query = query.filter(File.confidence == level)
 
     elif scope == 'filtered':
-        # Apply the same filters as the /api/jobs/:id/files endpoint
-        filter_params = data.get('filter_params', {})
-
-        # Confidence filter
-        confidence_filter = filter_params.get('confidence', '')
-        if confidence_filter:
-            confidence_values = [c.strip() for c in confidence_filter.split(',')]
-            valid_levels = []
-            for conf_value in confidence_values:
-                try:
-                    valid_levels.append(ConfidenceLevel(conf_value))
-                except ValueError:
-                    pass
-            if valid_levels:
-                query = query.filter(File.confidence.in_(valid_levels))
-
-        # Reviewed filter
-        reviewed_filter = filter_params.get('reviewed', '')
-        if reviewed_filter == 'include':
-            pass  # No filter needed - include all
-        elif reviewed_filter == 'exclude':
-            query = query.filter(File.reviewed_at.is_(None))
-
-        # Duplicates filter
-        has_duplicates = filter_params.get('has_duplicates', '')
-        if has_duplicates == 'include':
-            pass
-        elif has_duplicates == 'exclude':
-            query = query.filter(File.exact_group_id.is_(None))
-
-        # Failed filter
-        failed_filter = filter_params.get('failed', '')
-        if failed_filter == 'include':
-            pass
-        elif failed_filter == 'exclude':
-            query = query.filter(File.processing_error.is_(None))
+        # The same mode and confidence filters as the file list, so the action
+        # covers exactly the files the grid shows.
+        filter_params = data.get('filter_params') or {}
+        mode = filter_params.get('mode')
+        if mode not in VALID_MODES:
+            return jsonify({
+                'error': 'filter_params.mode is required for filtered scope',
+                'valid_modes': list(VALID_MODES)
+            }), 400
+        query = _apply_mode_filter(query, mode)
+        query = _apply_confidence_filter(query, mode, filter_params.get('confidence', ''))
 
     # Get matching files
     files = query.all()
@@ -840,8 +881,9 @@ def bulk_review(job_id):
     for file in files:
         if action == 'accept_review':
             # Accept detected timestamp and mark as reviewed
-            # Skip files without detected_timestamp
-            if file.detected_timestamp:
+            # Skip files without detected_timestamp, and files already
+            # reviewed: their final timestamp may be a manual correction
+            if file.detected_timestamp and not file.reviewed_at:
                 file.final_timestamp = file.detected_timestamp
                 file.reviewed_at = now
                 affected_count += 1

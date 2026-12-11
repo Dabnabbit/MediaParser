@@ -68,10 +68,59 @@ class UploadHandler {
         e.stopPropagation();
         this.uploadBox.classList.remove('drag-over');
 
-        const files = Array.from(e.dataTransfer.files);
-        if (files.length > 0) {
-            this.uploadFiles(files);
+        // Read entries synchronously: the DataTransfer is emptied once this handler returns
+        const entries = Array.from(e.dataTransfer.items || [])
+            .map(item => item.webkitGetAsEntry?.())
+            .filter(Boolean);
+        const plainFiles = Array.from(e.dataTransfer.files);
+
+        if (entries.some(entry => entry.isDirectory)) {
+            this.collectDroppedFiles(entries).then(files => {
+                if (files.length > 0) this.uploadFiles(files);
+                else window.showToast('No media files found in the dropped folder', 'error');
+            }).catch(error => {
+                console.error('Folder drop failed:', error);
+                window.showToast('Could not read the dropped folder', 'error');
+            });
+        } else if (plainFiles.length > 0) {
+            this.uploadFiles(plainFiles);
         }
+    }
+
+    /**
+     * Walk dropped files and folders, returning File objects. Each file gets
+     * a `relativePath` ("Folder/Sub/name.jpg") like the folder picker's
+     * webkitRelativePath, so folder tags and same-name files work the same.
+     */
+    async collectDroppedFiles(entries) {
+        const files = [];
+
+        const readAll = (reader) => new Promise((resolve, reject) => {
+            const all = [];
+            const next = () => reader.readEntries(batch => {
+                if (batch.length === 0) return resolve(all);
+                all.push(...batch);
+                next();  // readEntries returns results in chunks
+            }, reject);
+            next();
+        });
+
+        const walk = async (entry) => {
+            if (entry.isFile) {
+                const file = await new Promise((resolve, reject) => entry.file(resolve, reject));
+                file.relativePath = entry.fullPath.replace(/^\//, '');
+                files.push(file);
+            } else if (entry.isDirectory) {
+                for (const child of await readAll(entry.createReader())) {
+                    await walk(child);
+                }
+            }
+        };
+
+        for (const entry of entries) {
+            await walk(entry);
+        }
+        return files;
     }
 
     handleFileSelect(e) {
@@ -175,7 +224,7 @@ class UploadHandler {
             timestamps.push(file.lastModified || null);
             // Folder picker reports "Picked/Sub/file.jpg"; plain file picks have no path.
             // The server keeps this for folder tags and to tell same-named files apart.
-            paths.push(file.webkitRelativePath || file.name);
+            paths.push(file.webkitRelativePath || file.relativePath || file.name);
         });
         // Send timestamps and paths as JSON arrays parallel to the files
         formData.append('timestamps', JSON.stringify(timestamps));
@@ -209,8 +258,15 @@ class UploadHandler {
                 if (window.progressHandler) {
                     window.progressHandler.hideJobSection();
                 }
-                const error = JSON.parse(xhr.responseText);
-                window.showToast(`Upload failed: ${error.error || 'Unknown error'}`, 'error');
+                let message = `server returned ${xhr.status}`;
+                if (xhr.status === 413) {
+                    message = 'the selection is larger than the server accepts in one upload. Upload fewer files at a time, or raise MAX_UPLOAD_MB.';
+                } else {
+                    try {
+                        message = JSON.parse(xhr.responseText).error || message;
+                    } catch (e) { /* not JSON (proxy or server error page) */ }
+                }
+                window.showToast(`Upload failed: ${message}`, 'error', 10000);
             }
         });
 

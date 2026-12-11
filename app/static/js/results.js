@@ -146,13 +146,8 @@ class ResultsHandler {
             const allChipsOff = window.filterHandler && window.filterHandler.visibleConfidence.size === 0;
 
             const filterParams = window.filterHandler?.getQueryParams() || new URLSearchParams();
-            filterParams.set('offset', 0);
-            filterParams.set('limit', 10000);
 
-            const response = await fetch(`/api/jobs/${this.jobId}/files?${filterParams}`);
-            if (!response.ok) throw new Error('Failed to load files');
-
-            const data = await response.json();
+            const data = await window.fetchAllJobFiles(this.jobId, filterParams);
 
             // If all confidence chips are off, show empty grid but still use
             // the API response for counts (so chips update on mode switch)

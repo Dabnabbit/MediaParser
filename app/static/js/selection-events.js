@@ -56,6 +56,9 @@
         document.addEventListener('keydown', (e) => {
             if (e.defaultPrevented) return;
 
+            // A dialog owns the keyboard while it is open
+            if (window.isModalOpen?.()) return;
+
             // Don't capture if typing in input
             if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
 

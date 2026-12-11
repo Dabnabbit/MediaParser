@@ -51,13 +51,11 @@
 
             const result = await response.json();
 
-            fileIds.forEach(id => {
-                const thumb = document.querySelector(`.thumbnail[data-file-id="${id}"]`);
-                thumb?.remove();
-            });
-
+            // Reload the list: removing tiles from the DOM alone leaves holes,
+            // and the discarded files come back from cached data on scroll
             if (window.resultsHandler) {
                 window.resultsHandler.loadSummary();
+                window.resultsHandler.loadFiles();
             }
 
             this.showToast(`Discarded ${result.files_discarded} files`);
@@ -122,14 +120,10 @@
         try {
             const params = new URLSearchParams({
                 mode: 'discarded',
-                confidence: 'high,medium,low,none',
-                limit: 10000
+                confidence: 'high,medium,low,none'
             });
 
-            const response = await fetch(`/api/jobs/${jobId}/files?${params}`);
-            if (!response.ok) throw new Error('Failed to fetch discarded files');
-
-            const data = await response.json();
+            const data = await window.fetchAllJobFiles(jobId, params);
             const fileIds = (data.files || []).map(f => f.id);
 
             if (fileIds.length === 0) {
@@ -308,6 +302,7 @@
             const level = options.confidence_level;
             if (!level) return;
             requestBody.confidence_level = level;
+            requestBody.mode = window.filterHandler?.currentMode;
             count = options.count || '?';
             confirmMsg = `${this.getActionLabel(action)} all ${count} ${level.toUpperCase()} confidence files?`;
 

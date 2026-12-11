@@ -233,6 +233,10 @@
     proto.handleKeydown = function(e) {
         if (!this.isActive) return;
 
+        // A dialog owns the keyboard while it is open: navigating behind a
+        // confirmation would change the file it is asking about
+        if (window.isModalOpen?.()) return;
+
         // Don't intercept keys when user is typing in an input field
         // (except Escape, which blurs the input first, then exits viewport on second press)
         const tag = e.target.tagName;
