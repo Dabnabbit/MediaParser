@@ -35,7 +35,8 @@
         // room for the viewer's own toolbar row.
         const top = (window.getViewportTop ? window.getViewportTop() : 0) + 48;
         const W = window.innerWidth - detailsWidth - padding * 2;
-        const H = window.innerHeight - top - padding * 2;
+        // 24px more at the bottom keeps tiles clear of the key hints
+        const H = window.innerHeight - top - padding * 2 - 24;
         this._compareTop = top;
         return { W: Math.max(W, 200), H: Math.max(H, 200), padding };
     };

@@ -287,7 +287,8 @@ DONE
 - Viewer: opens under the header and bar (`--vp-top`, set by `window.getViewportTop()`), tile sizes
   derive from the stage left of the panel, so the next tile is no longer hidden behind the panel
   (was an open bug). Text view switch, "Back to grid Esc", counter at the top, panel restyled.
-  Compare layout respects the new top offset (NOT yet looked at in a browser).
+  Compare and Fullscreen checked 2026-12-12: `scripts/e2e/check-view-modes.mjs` asserts the tiles
+  stay inside the stage in all three layouts.
 - Fixed on the way: `.btn-success` had no style ("Keep This, Discard Others" looked disabled);
   tag input placeholder cut off.
 - Store: `app/static/js/store.js` (`window.appStore`: get/set/subscribe/bind). Views of it:
@@ -307,7 +308,7 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   exist; move listeners to `appStore.subscribe`. ES modules not started.
 - main.css has a "Round 2 layout" section at the end and viewport.css a "Round 2 viewer" section
   that override older rules above them; fold together when splitting main.css by component.
-- Not looked at in a browser: Similar stage, Compare and Fullscreen, Reviewed/Discarded/Failed
+- Not looked at in a browser: Similar stage, Reviewed/Discarded/Failed
   modes, processing/paused/export states, settings drawer, modals other than keep-duplicate, narrow
   widths, video and HEIC.
 - Seen: dates in the panel are shown in the browser's zone ("01:03 PM" for a 08:03 filename in the
