@@ -80,6 +80,21 @@ class TestOutputFilenameGeneration:
         result = generate_output_filename(f, tmp_path)
         assert result.suffix == '.heic'
 
+    def test_extension_corrected_when_content_is_another_image_type(self, tmp_path):
+        """A JPEG named .png is exported as .jpg, so ExifTool can write its date."""
+        f = make_file(original_filename='Messenger_creation.png',
+                      final_timestamp=datetime(2024, 1, 15, 12, 0, 0, tzinfo=timezone.utc))
+        f.mime_type = 'image/jpeg'
+        assert generate_output_filename(f, tmp_path).name == '20240115_120000.jpg'
+
+    def test_extension_kept_when_it_matches_or_type_is_not_a_known_image(self, tmp_path):
+        ts = datetime(2024, 1, 15, 12, 0, 0, tzinfo=timezone.utc)
+        for name, mime in [('a.JPEG', 'image/jpeg'), ('a.png', 'image/png'), ('a.mov', 'video/mp4'),
+                           ('a.heic', 'image/jpeg'), ('a.png', None), ('a.png', 'unknown/png')]:
+            f = make_file(original_filename=name, final_timestamp=ts)
+            f.mime_type = mime
+            assert generate_output_filename(f, tmp_path).suffix == Path(name).suffix.lower()
+
 
 class TestCollisionHandling:
     """Tests for resolve_collision()."""

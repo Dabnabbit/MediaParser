@@ -18,6 +18,30 @@ from app.lib.tz import to_local
 logger = logging.getLogger(__name__)
 
 
+# Content type -> extensions that are right for it (first is the one used when correcting).
+_IMAGE_EXTENSIONS = {
+    'image/jpeg': ('.jpg', '.jpeg', '.jpe', '.jfif'),
+    'image/png': ('.png',),
+    'image/gif': ('.gif',),
+    'image/webp': ('.webp',),
+}
+
+
+def _export_extension(file_obj) -> str:
+    """
+    Extension for the exported file: the original one, unless the content is a
+    different common image type (e.g. a JPEG saved as .png, which chat apps
+    produce). ExifTool refuses to write to a file whose extension contradicts
+    its content, so such a file would otherwise be exported without its date.
+    """
+    original_ext = Path(file_obj.original_filename).suffix.lower()
+    right = _IMAGE_EXTENSIONS.get(getattr(file_obj, 'mime_type', None) or '')
+    known = {ext for exts in _IMAGE_EXTENSIONS.values() for ext in exts}
+    if right and original_ext in known and original_ext not in right:
+        return right[0]
+    return original_ext
+
+
 def generate_output_filename(file_obj, output_base: Path, tz_name: Optional[str] = None) -> Path:
     """
     Generate output path for a file based on timestamp.
@@ -50,8 +74,7 @@ def generate_output_filename(file_obj, output_base: Path, tz_name: Optional[str]
         year = timestamp.year
         formatted_name = timestamp.strftime('%Y%m%d_%H%M%S')
 
-        # Get extension from original filename (lowercase)
-        original_ext = Path(file_obj.original_filename).suffix.lower()
+        original_ext = _export_extension(file_obj)
 
         # Build path: output_base/year/YYYYMMDD_HHMMSS.ext
         year_folder = output_base / str(year)

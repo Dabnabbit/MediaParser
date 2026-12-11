@@ -1050,7 +1050,7 @@ body.viewport-details-open > .viewport-counter {
 :root {
     --vp-top: 101px;
     --vp-panel-w: 360px;
-    --vp-backdrop: rgba(8, 9, 10, 0.86);
+    --vp-backdrop: rgba(8, 9, 10, 0.93);
 }
 
 .thumbnail-grid.viewport-mode {

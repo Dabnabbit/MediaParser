@@ -37,7 +37,9 @@
             case 'reviewed':
                 return {
                     step: 'Reviewed.',
-                    text: `${n(c.reviewed)} files are ready. Export becomes available when nothing is left in the other stages.`,
+                    text: (c.duplicates || c.similar || c.unreviewed)
+                        ? `${n(c.reviewed)} files are ready. Export becomes available when nothing is left in the other stages.`
+                        : `${n(c.reviewed)} files are ready. Choose Export in the top bar to write them to the output folder.`,
                 };
             case 'discarded':
                 return { step: 'Discarded.', text: `${n(c.discards)} files will not be exported. They can be restored until the export is finalized.` };

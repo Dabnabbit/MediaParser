@@ -330,3 +330,19 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   untested in a browser: the synthetic samples have no H dates.
   Remaining from the boards: SVG icon set, date UNDER the tile. Remaining structural: selection and
   viewer state into the store, ES modules, fold the "Round 2" override sections into the base rules.
+- 2026-12-11 evening: `scripts/e2e/walk-all.mjs` walks a whole job with `TestImages/` (134 real
+  files incl. 2 videos) through every stage, the viewer in each, settings, and export
+  (`E2E_EXPORT=1`), screenshotting each as `e2e-out/shots/walk-*.png`. Result: no console errors,
+  no failed requests, 128 exported. Looked at: processing, duplicates, similar (carousel + compare),
+  unreviewed + viewer with date options, selection, reviewed, discarded, settings, exporting,
+  export complete. NOT looked at: paused, failed files (none in the set), HEIC, light theme of
+  these states, narrow widths, the "Accept all H dates" banner button (the set has no H dates).
+  Fixed from it: processing bar used the old blue/lavender (now amber on a quiet backing); viewer
+  backdrop let the grid show through; Reviewed banner text was wrong once export is ready.
+- BUG FOUND AND FIXED (export): an image whose extension contradicts its content (a JPEG saved as
+  `.png`, 2 of the 134 test files, from Messenger) was exported WITHOUT its date, because ExifTool
+  refuses to write to it. Export now names such a file by its real type (`_export_extension` in
+  `app/lib/export.py`, jpeg/png/gif/webp only). Any earlier export has such files with no EXIF
+  date written: add to the old-timestamp check.
+- Windows portable build is no longer blocked on hardware: the user said Maelstrom can be used
+  for Windows-specific build work (dev stays on Fathom).
