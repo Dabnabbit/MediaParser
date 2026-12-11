@@ -451,20 +451,20 @@ class ViewportDetailsPanel {
             if (!isDiscarded) {
                 html += `
                     <button class="btn btn-success vp-action" id="vp-keep-duplicate">
-                        Keep This, Discard Others
+                        <span>Keep This, Discard Others</span> <kbd>K</kbd>
                     </button>
                     <button class="btn btn-secondary vp-action" id="vp-not-duplicate">
-                        Not a Duplicate
+                        <span>Not a Duplicate</span> <kbd>N</kbd>
                     </button>
                     <div class="vp-action-divider"></div>
                     <button class="btn btn-danger vp-action" id="vp-discard">
-                        Discard
+                        <span>Discard</span> <kbd>D</kbd>
                     </button>
                 `;
             } else {
                 html += `
                     <button class="btn btn-secondary vp-action" id="vp-undiscard">
-                        Restore
+                        <span>Restore</span> <kbd>R</kbd>
                     </button>
                 `;
             }
@@ -473,23 +473,23 @@ class ViewportDetailsPanel {
             if (!isDiscarded) {
                 html += `
                     <button class="btn btn-success vp-action" id="vp-keep-similar">
-                        Keep This, Discard Others
+                        <span>Keep This, Discard Others</span> <kbd>K</kbd>
                     </button>
                     <button class="btn btn-secondary vp-action" id="vp-keep-all-similar">
-                        Keep All
+                        <span>Keep All</span> <kbd>A</kbd>
                     </button>
                     <button class="btn btn-secondary vp-action" id="vp-not-similar">
-                        Not Similar
+                        <span>Not Similar</span> <kbd>N</kbd>
                     </button>
                     <div class="vp-action-divider"></div>
                     <button class="btn btn-danger vp-action" id="vp-discard">
-                        Discard
+                        <span>Discard</span> <kbd>D</kbd>
                     </button>
                 `;
             } else {
                 html += `
                     <button class="btn btn-secondary vp-action" id="vp-undiscard">
-                        Restore
+                        <span>Restore</span> <kbd>R</kbd>
                     </button>
                 `;
             }
@@ -497,7 +497,7 @@ class ViewportDetailsPanel {
             // Discarded mode - only restore action
             html += `
                 <button class="btn btn-secondary vp-action" id="vp-undiscard">
-                    Restore
+                    <span>Restore</span> <kbd>R</kbd>
                 </button>
             `;
         } else if (mode === 'failed') {
@@ -507,14 +507,14 @@ class ViewportDetailsPanel {
             if (!isDiscarded && !isReviewed) {
                 html += `
                     <button class="btn btn-primary vp-action" id="vp-confirm">
-                        Confirm & Next
+                        <span>Confirm & Next</span> <kbd>Enter</kbd>
                     </button>
                 `;
             }
             if (!isDiscarded && isReviewed) {
                 html += `
                     <button class="btn btn-primary vp-action" id="vp-save-date">
-                        Save Date
+                        <span>Save Date</span> <kbd>Enter</kbd>
                     </button>
                     <button class="btn btn-secondary vp-action" id="vp-unreview">
                         Clear Review
@@ -525,14 +525,14 @@ class ViewportDetailsPanel {
                 html += `
                     <div class="vp-action-divider"></div>
                     <button class="btn btn-danger vp-action" id="vp-discard">
-                        Discard
+                        <span>Discard</span> <kbd>D</kbd>
                     </button>
                 `;
             }
             if (isDiscarded) {
                 html += `
                     <button class="btn btn-secondary vp-action" id="vp-undiscard">
-                        Restore
+                        <span>Restore</span> <kbd>R</kbd>
                     </button>
                 `;
             }

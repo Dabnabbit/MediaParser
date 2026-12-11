@@ -1,4 +1,5 @@
 // Resolve every duplicate group from the viewer and check the date stage unlocks.
+// E2E_KEYS=1 presses K instead of clicking the button.
 import { chromium } from '/root/pw-browser/node_modules/playwright-core/index.mjs';
 import fs from 'fs';
 const URL0 = process.env.E2E_URL || 'http://127.0.0.1:5057';
@@ -28,7 +29,8 @@ await page.waitForTimeout(2000);
 for (let i = 0; i < 4; i++) {
   const btn = await page.$('#vp-keep-duplicate');
   if (!btn) break;
-  await btn.click();
+  // E2E_KEYS=1 drives the same action from the keyboard
+  if (process.env.E2E_KEYS) await page.keyboard.press('k'); else await btn.click();
   await page.waitForTimeout(700);
   const s = await state();
   if (i === 0) await page.screenshot({ path: `${out}/flow-confirm.png` });

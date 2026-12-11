@@ -293,10 +293,13 @@ DONE
 - Store: `app/static/js/store.js` (`window.appStore`: get/set/subscribe/bind). Views of it:
   FilterHandler.currentMode/strictMode/counts/importJobId, ResultsHandler.jobId (same key as
   importJobId), ViewportDetailsPanel.currentMode (read-only), settings strict toggle.
+- Viewer action keys (2026-12-12): K keep, A keep all, N not duplicate/similar, D discard, R restore,
+  Enter confirm/save date. A key presses the panel's button, so confirmations still run. Shown on
+  the buttons. `E2E_KEYS=1 scripts/e2e.sh run flow-duplicates.mjs` covers K.
 - Tests: `scripts/e2e/shots-current.mjs` (E2E_THEME=light|dark), `scripts/e2e/flow-duplicates.mjs`.
 NOT DONE (Round 2 boards show these; the app does not have them yet)
 - Stage banner with the primary bulk action; date under each tile (needs non-square rows in the
-  virtual scroller); keyboard keys K/N/D/Enter on viewer actions; richer counter text ("Group 12 of
+  virtual scroller); richer counter text ("Group 12 of
   94 - copy 2 of 3"); filename as the panel title; inline-SVG icon set (chevrons and some glyphs
   are still Unicode); selection pill outline when something is selected.
 - Store: selection (selection-core + tile-manager + results.selectedFiles), visible confidence and
@@ -309,3 +312,6 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   widths, video and HEIC.
 - Seen: dates in the panel are shown in the browser's zone ("01:03 PM" for a 08:03 filename in the
   UTC test browser); check against the configured-zone rule.
+- GSD: user said (2026-12-12) it is no longer useful here. Its hooks are still configured globally in
+  `/root/.claude/settings.json` (they write `.planning/STATE.md` and print context warnings); not
+  removed, because that file covers every project on this machine. STATE.md edits are left uncommitted.

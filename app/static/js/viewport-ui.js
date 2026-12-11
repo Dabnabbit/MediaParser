@@ -290,7 +290,38 @@
                 e.preventDefault();
                 this.cycleViewMode();
                 break;
+
+            default:
+                this.handleActionKey(e);
         }
+    };
+
+    /**
+     * Keys for the details panel's actions. Each one presses the matching
+     * button if the panel is showing it, so a key can never do something the
+     * current mode does not offer, and the button's own confirmation still runs.
+     */
+    const ACTION_KEYS = {
+        k: ['vp-keep-duplicate', 'vp-keep-similar'],
+        a: ['vp-keep-all-similar'],
+        n: ['vp-not-duplicate', 'vp-not-similar'],
+        d: ['vp-discard'],
+        r: ['vp-undiscard'],
+        enter: ['vp-confirm', 'vp-save-date'],
+    };
+
+    proto.handleActionKey = function(e) {
+        if (e.ctrlKey || e.metaKey || e.altKey) return;
+        const key = e.key.length === 1 ? e.key.toLowerCase() : e.key.toLowerCase();
+        const ids = ACTION_KEYS[key];
+        if (!ids) return;
+        // Enter on a focused button or link already activates that control
+        if (key === 'enter' && e.target.closest?.('button, a')) return;
+        if (!document.body.classList.contains('viewport-details-open')) return;
+        const btn = ids.map(id => document.getElementById(id)).find(b => b && !b.disabled);
+        if (!btn) return;
+        e.preventDefault();
+        btn.click();
     };
 
     /**
