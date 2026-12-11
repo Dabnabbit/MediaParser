@@ -349,7 +349,7 @@ class ResultsHandler {
                         ${duplicateBadge}
                         ${similarBadge}
                         ${isReviewed ? `<span class="thumb-badge reviewed">${icon('check')}</span>` : ''}
-                        ${isFailed ? '<span class="thumb-badge failed">&#10007;</span>' : ''}
+                        ${isFailed ? `<span class="thumb-badge failed">${icon('close')}</span>` : ''}
                         ${isDiscarded ? `<span class="thumb-badge discarded">${icon('trash')}</span>` : ''}
                     </div>
                     <label class="thumb-checkbox" title="Select file">
