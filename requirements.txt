@@ -19,6 +19,7 @@ pyexiftool
 # Image processing
 pillow>=10.0.0
 imagehash>=4.3.0
+pillow-heif>=0.16.0  # HEIC/HEIF (iPhone photos) support for Pillow
 
 # File type detection
 python-magic>=0.4.27

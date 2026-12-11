@@ -11,7 +11,7 @@
  */
 class UploadHandler {
     constructor() {
-        this.allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'heic', 'mp4', 'mov', 'avi', 'mkv'];
+        this.allowedExtensions = ['jpg', 'jpeg', 'png', 'gif', 'heic', 'heif', 'mp4', 'mov', 'avi', 'mkv'];
         this.uploadBox = document.getElementById('upload-box');
         this.fileInput = document.getElementById('file-input');
         this.folderInput = document.getElementById('folder-input');
@@ -168,13 +168,18 @@ class UploadHandler {
         // Use XMLHttpRequest for upload progress tracking
         const formData = new FormData();
         const timestamps = [];
+        const paths = [];
         validFiles.forEach(file => {
             formData.append('files', file);
             // Preserve original modification time (milliseconds since epoch)
             timestamps.push(file.lastModified || null);
+            // Folder picker reports "Picked/Sub/file.jpg"; plain file picks have no path.
+            // The server keeps this for folder tags and to tell same-named files apart.
+            paths.push(file.webkitRelativePath || file.name);
         });
-        // Send timestamps as JSON for backend to restore after saving
+        // Send timestamps and paths as JSON arrays parallel to the files
         formData.append('timestamps', JSON.stringify(timestamps));
+        formData.append('paths', JSON.stringify(paths));
 
         const xhr = new XMLHttpRequest();
 

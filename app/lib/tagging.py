@@ -52,6 +52,57 @@ def extract_filename_tags(filename: str) -> list[str]:
     return tags
 
 
+GENERIC_FOLDER_NAMES = {
+    'camera', 'dcim', 'thumbnails', 'thumb', 'thumbs',
+    'misc', 'temp', 'tmp', 'cache', 'backup',
+    '100andro', '100apple'  # Common camera folder names
+}
+
+
+def _folder_parts_to_tags(parts) -> list[str]:
+    """Turn folder names into tags, skipping generic and uninformative ones."""
+    tags = []
+    for part in parts:
+        part_lower = part.lower()
+
+        # Skip single-letter directories
+        if len(part) == 1:
+            continue
+
+        # Skip numeric-only directories (years handled separately)
+        if part.isdigit():
+            continue
+
+        # Skip generic names
+        if part_lower in GENERIC_FOLDER_NAMES:
+            continue
+
+        tags.append(part_lower)
+    return tags
+
+
+def extract_upload_folder_tags(relative_path: str) -> list[str]:
+    """
+    Extract folder tags from a browser upload's relative path.
+
+    The folder picker reports paths as "Picked/Sub/file.jpg". The picked
+    folder plays the role of the import root, so only the folders below it
+    become tags, matching server-path imports.
+
+    Examples:
+        >>> extract_upload_folder_tags("Photos/Korea/Seoul/a.jpg")
+        ['korea', 'seoul']
+        >>> extract_upload_folder_tags("Photos/a.jpg")
+        []
+        >>> extract_upload_folder_tags("a.jpg")
+        []
+    """
+    if not relative_path or Path(relative_path).is_absolute():
+        return []
+    parts = [p for p in relative_path.replace('\\', '/').split('/') if p]
+    return _folder_parts_to_tags(parts[1:-1])
+
+
 def extract_folder_tags(file_path: str, import_root: str) -> list[str]:
     """
     Extract tags from folder structure relative to import root.
@@ -96,31 +147,7 @@ def extract_folder_tags(file_path: str, import_root: str) -> list[str]:
         # Extract parent directories (exclude the filename itself)
         parts = relative_path.parts[:-1]  # Exclude the filename
 
-        # Filter out generic/unhelpful names
-        generic_names = {
-            'camera', 'dcim', 'thumbnails', 'thumb', 'thumbs',
-            'misc', 'temp', 'tmp', 'cache', 'backup',
-            '100andro', '100apple'  # Common camera folder names
-        }
-
-        for part in parts:
-            part_lower = part.lower()
-
-            # Skip single-letter directories
-            if len(part) == 1:
-                continue
-
-            # Skip numeric-only directories (years handled separately)
-            if part.isdigit():
-                continue
-
-            # Skip generic names
-            if part_lower in generic_names:
-                continue
-
-            tags.append(part_lower)
-
-        return tags
+        return _folder_parts_to_tags(parts)
 
     except Exception as e:
         logger.error(f"Error extracting folder tags from {file_path}: {e}")
@@ -148,9 +175,13 @@ def auto_generate_tags(file_obj, import_root: Optional[str] = None) -> list[str]
             tags.append(tag)
             seen.add(tag)
 
-    # Extract from folder structure if import root provided
+    # Extract from folder structure: below the import root for server-path
+    # imports, below the picked folder for browser uploads
     if import_root:
         folder_tags = extract_folder_tags(file_obj.original_path, import_root)
+    else:
+        folder_tags = extract_upload_folder_tags(file_obj.original_path)
+    if folder_tags:
         for tag in folder_tags:
             if tag not in seen:
                 tags.append(tag)

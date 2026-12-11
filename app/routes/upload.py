@@ -10,6 +10,7 @@ from pathlib import Path
 from datetime import datetime, timezone
 from typing import Optional
 import os
+import re
 import json
 import logging
 
@@ -23,7 +24,7 @@ upload_bp = Blueprint('upload', __name__)
 
 # Allowed file extensions
 ALLOWED_EXTENSIONS = {
-    'jpg', 'jpeg', 'png', 'gif', 'heic',  # Images
+    'jpg', 'jpeg', 'png', 'gif', 'heic', 'heif',  # Images
     'mp4', 'mov', 'avi', 'mkv'            # Videos
 }
 
@@ -40,6 +41,34 @@ def allowed_file(filename: str) -> bool:
     """
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+
+def _clean_relative_path(raw: str) -> str:
+    """
+    Normalise a browser-supplied relative path (e.g. webkitRelativePath).
+
+    Keeps the folder structure for display and tag derivation while dropping
+    anything that could escape a directory: drive letters, leading slashes,
+    '.' and '..' segments. The result is never used to build a storage path.
+    """
+    parts = [p for p in re.split(r'[\\/]+', raw or '') if p not in ('', '.', '..')]
+    if parts and re.fullmatch(r'[A-Za-z]:', parts[0]):
+        parts = parts[1:]
+    return '/'.join(parts)
+
+
+def _storage_name(index: int, original_name: str) -> str:
+    """
+    Build a unique, filesystem-safe storage name for an uploaded file.
+
+    The index prefix guarantees uniqueness within the job, so two files with
+    the same name from different folders never overwrite each other. The
+    extension always survives, even when secure_filename() strips the whole
+    stem (non-ASCII names).
+    """
+    stem, dot, ext = original_name.rpartition('.')
+    safe_stem = secure_filename(stem)[:100] or 'file'
+    return f"u{index:05d}_{safe_stem}.{ext.lower()}"
 
 
 def get_import_root(job_id: int) -> Optional[str]:
@@ -103,7 +132,7 @@ def upload_files():
         valid_files = []
         invalid_files = []
 
-        for file in files:
+        for position, file in enumerate(files):
             if file.filename == '':
                 continue
 
@@ -111,7 +140,9 @@ def upload_files():
                 invalid_files.append(file.filename)
                 continue
 
-            valid_files.append(file)
+            # Keep the position in the submitted list: the client's parallel
+            # timestamps/paths arrays are indexed by it
+            valid_files.append((position, file))
 
         if not valid_files:
             error_msg = 'No valid files provided'
@@ -128,6 +159,18 @@ def upload_files():
             except json.JSONDecodeError:
                 logger.warning("Failed to parse timestamps JSON, ignoring")
 
+        # Relative paths from the folder picker, parallel to the files list.
+        # Indexed against the full list, so look them up by original position.
+        relative_paths = []
+        paths_json = request.form.get('paths')
+        if paths_json:
+            try:
+                relative_paths = json.loads(paths_json)
+            except json.JSONDecodeError:
+                logger.warning("Failed to parse paths JSON, ignoring")
+        if not isinstance(relative_paths, list):
+            relative_paths = []
+
         # Create job
         job = Job(
             job_type='import',
@@ -142,12 +185,17 @@ def upload_files():
 
         # Save files and create File records
         file_records = []
-        for i, file in enumerate(valid_files):
-            # Secure the filename
-            filename = secure_filename(file.filename)
+        for i, file in valid_files:
+            # The name the user knows the file by: kept verbatim in the
+            # database (it carries {tag} syntax and dates), never used as a path.
+            raw_name = file.filename or ''
+            filename = re.split(r'[\\/]', raw_name)[-1][:255]
 
-            # Save to job subdirectory
-            storage_path = job_upload_dir / filename
+            rel = relative_paths[i] if i < len(relative_paths) and isinstance(relative_paths[i], str) else ''
+            relative_path = _clean_relative_path(rel) or filename
+
+            # Save under a unique, sanitised name
+            storage_path = job_upload_dir / _storage_name(i, filename)
             file.save(str(storage_path))
 
             # Restore original modification time if provided
@@ -162,7 +210,7 @@ def upload_files():
             # Create File record
             file_record = File(
                 original_filename=filename,
-                original_path=str(storage_path.relative_to(current_app.config['UPLOAD_FOLDER'])),
+                original_path=relative_path[:500],
                 storage_path=str(storage_path)
             )
             db.session.add(file_record)

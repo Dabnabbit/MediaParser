@@ -1125,8 +1125,9 @@ def finalize_job(job_id):
     """
     Finalize a completed export job: delete working data, keep output.
 
-    Deletes source files (browser uploads only), thumbnails, and all DB records
-    for the job. Output files in storage/output/ are preserved.
+    Deletes this job's uploaded copies and thumbnails and its DB records.
+    Originals of a server-path import are deleted only when delete_sources is
+    set and the exported copy exists. Output files are preserved.
 
     Args:
         job_id: ID of the export job
@@ -1212,33 +1213,43 @@ def finalize_job(job_id):
     all_file_ids = set(all_files.keys())
 
     # 1. Delete source files based on options
+    #
+    # Browser uploads: the app only holds copies, removed with the job's
+    # upload directory in step 3.
+    # Server-path imports: storage_path IS the user's original. It is deleted
+    # only on explicit request, and only when its exported copy is on disk.
+    # Failed, discarded and never-exported files are always left alone.
+    stats['sources_skipped_unexported'] = 0
     for file_obj in all_files.values():
-        should_delete = False
-        if is_browser_upload and file_obj.storage_path:
-            # Browser uploads: clean_working_files deletes uploaded copies
-            should_delete = clean_working_files or delete_sources
-        elif not is_browser_upload and file_obj.storage_path:
-            # Server-path imports: only delete originals if explicitly requested
-            should_delete = delete_sources
-
-        if should_delete:
-            try:
-                if os.path.exists(file_obj.storage_path):
-                    os.unlink(file_obj.storage_path)
-                    stats['sources_deleted'] += 1
-                else:
-                    stats['sources_kept'] += 1
-            except Exception as e:
-                stats['sources_failed'] += 1
-                logger.error(f"Failed to delete source {file_obj.storage_path}: {e}")
-        else:
+        if is_browser_upload or not delete_sources or not file_obj.storage_path:
             stats['sources_kept'] += 1
+            continue
 
-    # 2. Delete thumbnails and previews (only if clean_working_files)
+        exported = bool(
+            file_obj.output_path
+            and os.path.isfile(file_obj.output_path)
+            and os.path.getsize(file_obj.output_path) > 0
+            and os.path.abspath(file_obj.output_path) != os.path.abspath(file_obj.storage_path)
+        )
+        if not exported:
+            stats['sources_kept'] += 1
+            stats['sources_skipped_unexported'] += 1
+            continue
+
+        try:
+            if os.path.exists(file_obj.storage_path):
+                os.unlink(file_obj.storage_path)
+                stats['sources_deleted'] += 1
+            else:
+                stats['sources_kept'] += 1
+        except Exception as e:
+            stats['sources_failed'] += 1
+            logger.error(f"Failed to delete source {file_obj.storage_path}: {e}")
+
+    # 2. Delete this job's thumbnails and previews (only if clean_working_files)
     if clean_working_files:
         thumb_dir = str(current_app.config['THUMBNAILS_FOLDER'])
 
-        # Delete known files for this job (thumb + preview variants)
         for file_id in all_file_ids:
             for suffix in ('_thumb.jpg', '_preview.jpg'):
                 path = os.path.join(thumb_dir, f'{file_id}{suffix}')
@@ -1249,29 +1260,19 @@ def finalize_job(job_id):
                 except Exception as e:
                     logger.warning(f"Failed to delete {path}: {e}")
 
-        # Sweep any remaining orphans (from previous incomplete sessions)
-        if os.path.isdir(thumb_dir):
-            for entry in os.listdir(thumb_dir):
-                entry_path = os.path.join(thumb_dir, entry)
-                try:
-                    if os.path.isfile(entry_path):
-                        os.unlink(entry_path)
-                        stats['thumbnails_deleted'] += 1
-                except Exception as e:
-                    logger.warning(f"Failed to delete orphan thumbnail {entry_path}: {e}")
-
-    # 3. Delete upload directories (only if clean_working_files)
-    if clean_working_files:
-        uploads_dir = str(current_app.config['UPLOAD_FOLDER'])
-        if os.path.isdir(uploads_dir):
-            for entry in os.listdir(uploads_dir):
-                entry_path = os.path.join(uploads_dir, entry)
-                try:
-                    if os.path.isdir(entry_path):
-                        shutil.rmtree(entry_path)
-                        logger.info(f"Removed upload directory: {entry_path}")
-                except Exception as e:
-                    logger.warning(f"Failed to remove upload directory {entry_path}: {e}")
+    # 3. Delete this job's upload directory (browser uploads only). Other
+    #    jobs' uploads and thumbnails are not touched.
+    if is_browser_upload and import_job_id and (clean_working_files or delete_sources):
+        job_upload_dir = os.path.join(str(current_app.config['UPLOAD_FOLDER']), f'job_{import_job_id}')
+        if os.path.isdir(job_upload_dir):
+            try:
+                file_count = sum(len(names) for _, _, names in os.walk(job_upload_dir))
+                shutil.rmtree(job_upload_dir)
+                stats['sources_deleted'] += file_count
+                stats['sources_kept'] = max(0, stats['sources_kept'] - file_count)
+                logger.info(f"Removed upload directory: {job_upload_dir}")
+            except Exception as e:
+                logger.warning(f"Failed to remove upload directory {job_upload_dir}: {e}")
 
     # 4. Delete DB records in FK order (only if clear_database)
     #    Use all_file_ids to include discarded/failed files from import job
@@ -1303,8 +1304,14 @@ def finalize_job(job_id):
             ).rowcount
             stats['db_records_deleted'] += deleted
 
-            # Orphaned tags (usage_count == 0)
-            deleted = Tag.query.filter(Tag.usage_count == 0).delete(synchronize_session=False)
+            # Tags no file uses any more; recount the rest (the cached
+            # usage_count is not maintained by the bulk delete above)
+            used_tag_ids = db.select(file_tags.c.tag_id).distinct()
+            deleted = Tag.query.filter(~Tag.id.in_(used_tag_ids)).delete(synchronize_session=False)
+            db.session.execute(db.text(
+                'UPDATE tags SET usage_count = '
+                '(SELECT COUNT(*) FROM file_tags WHERE file_tags.tag_id = tags.id)'
+            ))
             stats['db_records_deleted'] += deleted
 
             # File records

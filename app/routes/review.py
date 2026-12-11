@@ -6,10 +6,11 @@ Provides endpoints for:
 - Tag management (create, add, remove tags)
 - Bulk operations for tags and discard/duplicate handling
 """
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, jsonify, request, send_file
 from datetime import datetime, timezone
 import json
 import logging
+import os
 
 from sqlalchemy.exc import IntegrityError
 
@@ -127,6 +128,28 @@ def get_file_detail(file_id):
         'width': file.image_width,
         'height': file.image_height
     }), 200
+
+
+@review_bp.route('/api/files/<int:file_id>/content', methods=['GET'])
+def get_file_content(file_id):
+    """
+    Serve a file's original bytes (full-resolution image or video).
+
+    Looked up by ID so only files the app has imported can be read, wherever
+    they live: the upload folder or an imported server path. Supports range
+    requests, which video playback needs.
+    """
+    file = db.session.get(File, file_id)
+    if file is None:
+        return jsonify({'error': f'File {file_id} not found'}), 404
+
+    path = file.storage_path
+    if not path or not os.path.isfile(path):
+        return jsonify({'error': 'File is no longer available on disk'}), 404
+
+    resp = send_file(path, mimetype=file.mime_type or None, conditional=True)
+    resp.cache_control.no_cache = True
+    return resp
 
 
 @review_bp.route('/api/files/<int:file_id>/review', methods=['POST'])

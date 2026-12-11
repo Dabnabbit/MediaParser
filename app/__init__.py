@@ -114,12 +114,4 @@ def create_app(config_name='development', config_overrides=None):
         resp.cache_control.no_cache = True
         return resp
 
-    # Serve full images from uploads directory
-    @app.route('/uploads/<path:filename>')
-    def serve_upload(filename):
-        from flask import send_from_directory
-        resp = send_from_directory(app.config['UPLOAD_FOLDER'], filename)
-        resp.cache_control.no_cache = True
-        return resp
-
     return app

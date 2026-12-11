@@ -64,7 +64,7 @@ class File(db.Model):
 
     # Original file information
     original_filename: Mapped[str] = mapped_column(String(255), nullable=False)
-    original_path: Mapped[str] = mapped_column(String(500), nullable=False)  # Relative to upload folder
+    original_path: Mapped[str] = mapped_column(String(500), nullable=False)  # Server path, or the upload's relative path as the browser reported it
 
     # Storage location
     storage_path: Mapped[Optional[str]] = mapped_column(String(500))  # Current location in storage

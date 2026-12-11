@@ -5,6 +5,22 @@
  * Consolidates showToast() into a single global implementation.
  */
 
+
+/**
+ * Escape text for use in HTML, in element content or a quoted attribute.
+ * Filenames, tag names and error messages come from the user's files, so
+ * anything interpolated into innerHTML or a template must go through this.
+ */
+window.escapeHtml = function(value) {
+    if (value === null || value === undefined) return '';
+    return String(value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+};
+
 /**
  * Show a modal dialog.
  *

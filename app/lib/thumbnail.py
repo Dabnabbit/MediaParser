@@ -11,6 +11,8 @@ import subprocess
 
 from PIL import Image, ImageOps
 
+from app.lib.imaging import HEIF_EXTENSIONS  # also registers HEIC support
+
 logger = logging.getLogger(__name__)
 
 VIDEO_EXTENSIONS = {'.mp4', '.mov', '.avi', '.mkv'}
@@ -27,13 +29,19 @@ SIZES = {
 }
 
 
-def extract_video_frame(video_path: Path, output_path: Path, seek_seconds: float = 1.0) -> bool:
+def extract_video_frame(
+    video_path: Path,
+    output_path: Path,
+    seek_seconds: float = 1.0,
+    fallback_to_start: bool = True
+) -> bool:
     """Extract a single frame from a video file using ffmpeg.
 
     Args:
         video_path: Path to the video file
         output_path: Path to write the extracted frame (JPEG/PNG)
         seek_seconds: Seconds to seek into the video (avoids black intro frames)
+        fallback_to_start: Retry at 0s if the seek fails (e.g. past the end)
 
     Returns:
         True on success, False on error
@@ -52,7 +60,7 @@ def extract_video_frame(video_path: Path, output_path: Path, seek_seconds: float
         return True
 
     # If seeking past end of file, retry at 0s
-    if seek_seconds > 0:
+    if seek_seconds > 0 and fallback_to_start:
         cmd[2] = '0'
         result = subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT)
         if result.returncode == 0 and output_path.exists():
@@ -63,6 +71,26 @@ def extract_video_frame(video_path: Path, output_path: Path, seek_seconds: float
         f"{result.stderr.decode(errors='replace')[-500:]}"
     )
     return False
+
+
+def get_video_duration(video_path: Path) -> Optional[float]:
+    """Return a video's duration in seconds via ffprobe, or None if unknown."""
+    cmd = [
+        'ffprobe', '-v', 'error',
+        '-show_entries', 'format=duration',
+        '-of', 'default=noprint_wrappers=1:nokey=1',
+        str(video_path),
+    ]
+    try:
+        result = subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT)
+        duration = float(result.stdout.decode().strip())
+        return duration if duration > 0 else None
+    except Exception:
+        return None
+
+
+# Longest edge of the browser-viewable JPEG kept for formats <img> cannot show
+PREVIEW_MAX_EDGE = 2560
 
 
 def generate_thumbnail(
@@ -118,9 +146,17 @@ def generate_thumbnail(
             # CRITICAL: Apply EXIF orientation before any processing
             img = ImageOps.exif_transpose(img)
 
-            # Convert to RGB if needed (handles RGBA, P mode images)
-            if img.mode in ('RGBA', 'P'):
+            # JPEG needs RGB (handles RGBA, P, LA, 16-bit and similar modes)
+            if img.mode != 'RGB':
                 img = img.convert('RGB')
+
+            # Browsers cannot display HEIC, so keep a full-size JPEG preview
+            # alongside the thumbnail (same role as a video's preview frame)
+            if source_path.suffix.lower() in HEIF_EXTENSIONS:
+                preview_filename = f"{file_id}_preview.jpg" if file_id else f"{source_path.stem}_preview.jpg"
+                preview = img.copy()
+                preview.thumbnail((PREVIEW_MAX_EDGE, PREVIEW_MAX_EDGE), Image.Resampling.LANCZOS)
+                preview.save(thumb_dir / preview_filename, 'JPEG', quality=JPEG_QUALITY)
 
             # Create thumbnail (maintains aspect ratio)
             img.thumbnail(dimensions, Image.Resampling.LANCZOS)

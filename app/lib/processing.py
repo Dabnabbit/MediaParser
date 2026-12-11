@@ -83,7 +83,8 @@ def detect_file_type_mismatch(file_path: Path | str) -> tuple[str, str, bool]:
 def process_single_file(
     file_path: Path | str,
     min_year: int = 2000,
-    default_tz: str = 'UTC'
+    default_tz: str = 'UTC',
+    original_filename: Optional[str] = None
 ) -> dict:
     """
     Process a single file through the complete extraction pipeline.
@@ -103,6 +104,9 @@ def process_single_file(
         file_path: Path to the file to process (Path object or string)
         min_year: Minimum valid year for timestamps (filters out epoch dates)
         default_tz: IANA timezone name for dates without explicit timezone
+        original_filename: The name the user knows the file by. Uploads are
+            stored under a generated name, so dates in the filename must be
+            read from this instead of the path. Defaults to the path's name.
 
     Returns:
         Dict with processing results:
@@ -132,6 +136,7 @@ def process_single_file(
         (log, retry, mark job as failed, etc.)
     """
     path = Path(file_path) if isinstance(file_path, str) else file_path
+    display_name = original_filename or path.name
 
     try:
         # Step 1: File validation
@@ -150,7 +155,7 @@ def process_single_file(
             is_media = mime_type.startswith('image/') or mime_type.startswith('video/')
             if not is_media:
                 msg = (
-                    f"Not a media file: {path.name} "
+                    f"Not a media file: {display_name} "
                     f"detected as {mime_type}"
                 )
                 logger.warning(msg)
@@ -160,18 +165,18 @@ def process_single_file(
                     'error': msg
                 }
             logger.debug(
-                f"Extension mismatch (ok): {path.name} "
+                f"Extension mismatch (ok): {display_name} "
                 f"has .{extension} but detected as {mime_type}"
             )
 
         # Step 2: Calculate hashes
-        logger.debug(f"Calculating hashes for {path.name}")
+        logger.debug(f"Calculating hashes for {display_name}")
         sha256_hash = calculate_sha256(path)
 
         # Perceptual hash - may return None for non-images (expected behavior)
         perceptual_hash = calculate_perceptual_hash(path)
         if perceptual_hash is None:
-            logger.debug(f"No perceptual hash for {path.name} (not an image or error)")
+            logger.debug(f"No perceptual hash for {display_name} (not an image or error)")
 
         # Step 3: Extract metadata once (single ExifTool call)
         raw_metadata = extract_metadata(path)
@@ -189,14 +194,14 @@ def process_single_file(
             logger.debug(f"Metadata timestamp: {dt} from {source}")
 
         # 3b: Filename parsing
-        filename_dt = get_datetime_from_name(path.name, default_tz)
+        filename_dt = get_datetime_from_name(display_name, default_tz)
         if filename_dt:
             # Determine if filename had time component
             import re
             from app.lib.timestamp import VALID_DATE_REGEX, VALID_TIME_REGEX
-            date_match = re.search(VALID_DATE_REGEX, path.name)
+            date_match = re.search(VALID_DATE_REGEX, display_name)
             if date_match:
-                time_match = re.search(VALID_TIME_REGEX, path.name[date_match.span()[1]:])
+                time_match = re.search(VALID_TIME_REGEX, display_name[date_match.span()[1]:])
                 filename_source = 'filename_datetime' if time_match else 'filename_date'
             else:
                 filename_source = 'filename_date'

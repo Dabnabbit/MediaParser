@@ -124,7 +124,7 @@ def _compute_similar_group_confidence(members: list) -> str:
         for b in members[i + 1:]:
             if not (a.file_hash_perceptual and b.file_hash_perceptual):
                 continue
-            distances.append(hamming_distance(a.file_hash_perceptual, b.file_hash_perceptual))
+            distances.append(perceptual_distance(a.file_hash_perceptual, b.file_hash_perceptual))
 
     if not distances:
         return 'low'
@@ -196,7 +196,7 @@ def _finalize_exact_groups(files: list):
         for i, a in enumerate(members):
             for b in members[i + 1:]:
                 if a.file_hash_perceptual and b.file_hash_perceptual:
-                    distances.append(hamming_distance(a.file_hash_perceptual, b.file_hash_perceptual))
+                    distances.append(perceptual_distance(a.file_hash_perceptual, b.file_hash_perceptual))
 
         if not distances:
             # No perceptual hashes (SHA256-only groups) → always high
@@ -224,46 +224,98 @@ def _generate_group_id() -> str:
     return uuid.uuid4().hex[:16]
 
 
-def _merge_into_exact_group(file_a, file_b):
-    """
-    Merge two files into an exact duplicate group.
+# One image phash is 16 hex characters; a video hash is several concatenated
+FRAME_HASH_LENGTH = 16
 
-    If either file is already in a group, reuse that group_id.
-    Otherwise, generate a new group_id. Confidence is computed
-    later by _finalize_exact_groups().
+
+def is_multi_frame_hash(hash_value: str) -> bool:
+    """True for video hashes (several frame hashes concatenated)."""
+    return bool(hash_value) and len(hash_value) > FRAME_HASH_LENGTH
+
+
+def perceptual_distance(hash1: str, hash2: str) -> int:
+    """
+    Distance between two perceptual hashes on the single-frame (0-64) scale.
+
+    Image hashes compare directly. Video hashes compare frame by frame and
+    report the worst frame, so every sampled frame has to match. Hashes of
+    different shapes (image vs video, or differing frame counts) are
+    incomparable.
+    """
+    if not hash1 or not hash2 or len(hash1) != len(hash2):
+        return INCOMPARABLE_DISTANCE
+    if len(hash1) <= FRAME_HASH_LENGTH:
+        return hamming_distance(hash1, hash2)
+    if len(hash1) % FRAME_HASH_LENGTH:
+        return INCOMPARABLE_DISTANCE
+    return max(
+        hamming_distance(hash1[i:i + FRAME_HASH_LENGTH], hash2[i:i + FRAME_HASH_LENGTH])
+        for i in range(0, len(hash1), FRAME_HASH_LENGTH)
+    )
+
+
+class _DisjointSet:
+    """Union-find over list indexes."""
+
+    def __init__(self, size: int):
+        self.parent = list(range(size))
+
+    def find(self, i: int) -> int:
+        while self.parent[i] != i:
+            self.parent[i] = self.parent[self.parent[i]]
+            i = self.parent[i]
+        return i
+
+    def union(self, a: int, b: int):
+        ra, rb = self.find(a), self.find(b)
+        if ra != rb:
+            self.parent[rb] = ra
+
+
+def _assign_groups(files: List, pairs: list, attr: str):
+    """
+    Turn matched pairs into groups, as a proper union.
+
+    Files that already share a group ID (e.g. SHA256 groups set before this
+    runs) start out joined. Matching then merges whole groups: if A~B and
+    C~D are grouped and B~C matches, all four end up under one ID. Merging
+    pair by pair would move only one file and split the others off.
 
     Args:
-        file_a: First file object
-        file_b: Second file object
-
-    Side effects:
-        Sets exact_group_id on both files
+        files: All files of the job
+        pairs: List of (file_a, file_b) matches
+        attr: 'exact_group_id' or 'similar_group_id'
     """
-    # Reuse existing group or create new
-    group_id = file_a.exact_group_id or file_b.exact_group_id or _generate_group_id()
+    index = {id(f): n for n, f in enumerate(files)}
+    sets = _DisjointSet(len(files))
 
-    file_a.exact_group_id = group_id
-    file_b.exact_group_id = group_id
+    # Seed with existing groups
+    first_with_id = {}
+    for n, f in enumerate(files):
+        existing = getattr(f, attr, None)
+        if existing:
+            if existing in first_with_id:
+                sets.union(first_with_id[existing], n)
+            else:
+                first_with_id[existing] = n
 
+    for file_a, file_b in pairs:
+        sets.union(index[id(file_a)], index[id(file_b)])
 
-def _merge_into_similar_group(file_a, file_b):
-    """
-    Merge two files into a similar/sequence group.
+    components = {}
+    for n in range(len(files)):
+        components.setdefault(sets.find(n), []).append(n)
 
-    Only assigns group membership. Confidence and type are computed
-    as group-level aggregates by _finalize_similar_groups() after
-    all pairwise comparisons are complete.
-
-    Args:
-        file_a: First file object
-        file_b: Second file object
-
-    Side effects:
-        Sets similar_group_id on both files
-    """
-    group_id = file_a.similar_group_id or file_b.similar_group_id or _generate_group_id()
-    file_a.similar_group_id = group_id
-    file_b.similar_group_id = group_id
+    for members in components.values():
+        if len(members) < 2:
+            continue
+        # Keep an existing ID where there is one (SHA256 groups use the hash)
+        group_id = next(
+            (getattr(files[n], attr) for n in members if getattr(files[n], attr, None)),
+            None
+        ) or _generate_group_id()
+        for n in members:
+            setattr(files[n], attr, group_id)
 
 
 def _compare_all_pairs(files: List):
@@ -273,9 +325,10 @@ def _compare_all_pairs(files: List):
     O(n²) but each comparison is just integer XOR + bit_count,
     so this handles thousands of files in seconds.
 
-    Files with distance 0-5 are merged into exact duplicate groups.
-    Files with distance 6-20 are merged into similar groups.
-    Files with distance >20 are unrelated.
+    Images at distance 0-EXACT_THRESHOLD join exact duplicate groups; up to
+    SIMILAR_THRESHOLD they join similar groups. Videos only ever join similar
+    groups on a perceptual match: a few sampled frames cannot establish that
+    two clips are the same, so "exact" is left to SHA256 for them.
 
     Args:
         files: List of file objects with file_hash_perceptual
@@ -283,17 +336,25 @@ def _compare_all_pairs(files: List):
     Side effects:
         Updates exact_group_id/similar_group_id on file objects as matches found
     """
-    # Filter to files that have perceptual hashes
+    files = list(files)
     hashable = [f for f in files if f.file_hash_perceptual]
+
+    exact_pairs = []
+    similar_pairs = []
 
     for i, file_a in enumerate(hashable):
         for file_b in hashable[i+1:]:
-            distance = hamming_distance(file_a.file_hash_perceptual, file_b.file_hash_perceptual)
+            distance = perceptual_distance(file_a.file_hash_perceptual, file_b.file_hash_perceptual)
 
-            if distance <= EXACT_THRESHOLD:
-                _merge_into_exact_group(file_a, file_b)
-            elif distance <= SIMILAR_THRESHOLD:
-                _merge_into_similar_group(file_a, file_b)
+            if distance > SIMILAR_THRESHOLD:
+                continue
+            if distance <= EXACT_THRESHOLD and not is_multi_frame_hash(file_a.file_hash_perceptual):
+                exact_pairs.append((file_a, file_b))
+            else:
+                similar_pairs.append((file_a, file_b))
+
+    _assign_groups(files, exact_pairs, 'exact_group_id')
+    _assign_groups(files, similar_pairs, 'similar_group_id')
 
     # Compute group-level confidence for exact and similar groups
     _finalize_exact_groups(files)

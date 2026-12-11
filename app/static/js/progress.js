@@ -862,7 +862,7 @@ class ProgressHandler {
                                    <input type="checkbox" name="clean_working_files" ${chk.clean_working_files ? 'checked' : ''}>
                                    <div>
                                        <strong>Clean up working files</strong>
-                                       <span class="modal-check-desc">Delete generated thumbnails and uploaded file copies</span>
+                                       <span class="modal-check-desc">Delete this job's thumbnails and uploaded file copies</span>
                                    </div>
                                </label>
                                <label class="modal-check-item">
@@ -876,7 +876,7 @@ class ProgressHandler {
                                    <input type="checkbox" name="delete_sources" ${chk.delete_sources ? 'checked' : ''}>
                                    <div>
                                        <strong>Delete source files</strong>
-                                       <span class="modal-check-desc">Remove original files from import directory (irreversible)</span>
+                                       <span class="modal-check-desc">Delete the originals of files that were exported (irreversible). Failed and discarded files are kept.</span>
                                    </div>
                                </label>
                            </div>
@@ -940,7 +940,7 @@ class ProgressHandler {
                 if (error.unresolved_exact_groups || error.unresolved_similar_groups) {
                     const { confirmed } = await showModal({
                         title: 'Unresolved Groups',
-                        body: `<p>${error.message}</p>
+                        body: `<p>${window.escapeHtml(error.message)}</p>
                                <ul class="modal-list">
                                    <li>Unresolved duplicates: ${error.unresolved_exact_groups || 0}</li>
                                    <li>Unresolved similar: ${error.unresolved_similar_groups || 0}</li>

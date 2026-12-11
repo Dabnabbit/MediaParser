@@ -225,7 +225,7 @@ def process_import_job(job_id: int) -> dict:
             with ThreadPoolExecutor(max_workers=max_workers) as executor:
                 # Collect file paths first (avoid lazy loading during submit)
                 collect_start = time.time()
-                file_paths = [(f, f.storage_path) for f in files]
+                file_paths = [(f, f.storage_path, f.original_filename) for f in files]
                 logger.info(f"File paths collected in {time.time() - collect_start:.3f}s")
 
                 # Submit all files to thread pool
@@ -235,9 +235,10 @@ def process_import_job(job_id: int) -> dict:
                         process_single_file,
                         path,
                         min_year,
-                        default_tz
+                        default_tz,
+                        original_name
                     ): file_obj
-                    for file_obj, path in file_paths
+                    for file_obj, path, original_name in file_paths
                 }
                 logger.info(f"Tasks submitted in {time.time() - submit_start:.3f}s")
 
@@ -292,7 +293,7 @@ def process_import_job(job_id: int) -> dict:
                         # Generate thumbnail for images
                         thumbnail_path = None
                         file_path = Path(file_obj.storage_path or file_obj.original_path)
-                        if file_path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.gif', '.heic', '.mp4', '.mov', '.avi', '.mkv'}:
+                        if file_path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.gif', '.heic', '.heif', '.mp4', '.mov', '.avi', '.mkv'}:
                             thumb_path = generate_thumbnail(
                                 source_path=file_path,
                                 thumb_dir=thumbnails_dir,

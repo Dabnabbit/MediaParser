@@ -318,7 +318,7 @@ class ViewportDetailsPanel {
         if (isFailed) {
             badges.push('<span class="vp-badge failed">Failed</span>');
             if (file.processing_error) {
-                badges.push(`<div class="vp-error-reason">${file.processing_error}</div>`);
+                badges.push(`<div class="vp-error-reason">${window.escapeHtml(file.processing_error)}</div>`);
             }
         }
 
@@ -656,7 +656,7 @@ class ViewportDetailsPanel {
         const btn = this.elements.actionsFooter.querySelector('#vp-discard');
         const { confirmed } = await showModal({
             title: 'Discard File',
-            body: `Discard "${this.currentFile.original_filename}"?`,
+            body: `Discard "${window.escapeHtml(this.currentFile.original_filename)}"?`,
             confirmText: 'Discard',
             dangerous: true,
             anchor: btn
@@ -731,7 +731,7 @@ class ViewportDetailsPanel {
         const btn = this.elements.actionsFooter.querySelector('#vp-keep-duplicate');
         const { confirmed } = await showModal({
             title: 'Keep Duplicate',
-            body: `Keep "${this.currentFile.original_filename}" and discard ${othersToDiscard.length} other file(s)?`,
+            body: `Keep "${window.escapeHtml(this.currentFile.original_filename)}" and discard ${othersToDiscard.length} other file(s)?`,
             confirmText: 'Keep This',
             dangerous: true,
             anchor: btn
@@ -783,7 +783,7 @@ class ViewportDetailsPanel {
         const btn = this.elements.actionsFooter.querySelector('#vp-not-duplicate');
         const { confirmed } = await showModal({
             title: 'Not a Duplicate',
-            body: `Remove "${filename}" from the duplicate group?`,
+            body: `Remove "${window.escapeHtml(filename)}" from the duplicate group?`,
             confirmText: 'Remove',
             anchor: btn
         });
@@ -867,7 +867,7 @@ class ViewportDetailsPanel {
         const btn = this.elements.actionsFooter.querySelector('#vp-keep-similar');
         const { confirmed } = await showModal({
             title: 'Keep Similar',
-            body: `Keep "${this.currentFile.original_filename}" and discard ${othersToDiscard.length} other file(s)?`,
+            body: `Keep "${window.escapeHtml(this.currentFile.original_filename)}" and discard ${othersToDiscard.length} other file(s)?`,
             confirmText: 'Keep This',
             dangerous: true,
             anchor: btn
@@ -960,7 +960,7 @@ class ViewportDetailsPanel {
         const btn = this.elements.actionsFooter.querySelector('#vp-not-similar');
         const { confirmed } = await showModal({
             title: 'Not Similar',
-            body: `Remove "${filename}" from the similar group?`,
+            body: `Remove "${window.escapeHtml(filename)}" from the similar group?`,
             confirmText: 'Remove',
             anchor: btn
         });
@@ -1174,9 +1174,7 @@ class ViewportDetailsPanel {
     }
 
     escapeHtml(str) {
-        const div = document.createElement('div');
-        div.textContent = str;
-        return div.innerHTML;
+        return window.escapeHtml(str);
     }
 }
 
