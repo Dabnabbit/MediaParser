@@ -380,3 +380,19 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   as a duplicate of the JPEG; the empty file lands in Failed with its reason shown in the panel;
   the truncated JPEG is kept with a placeholder thumbnail. No console errors. Browser checks still
   not done: chip menus and selection menu open, touch gestures on a real phone.
+- Old-export date check (2026-12-11). User: the old exports are on the QNAP in their final
+  places, read by Immich (per homelab notes: `/share/CACHEDEV2_DATA/Pix`, Immich external library).
+  - The old dev databases on Maelstrom (current and `pre-recovery-20261210`) were copied to scratch
+    and inspected read-only: every table has 0 rows. No help; not needed.
+  - `scripts/check_exported_dates.py` (stdlib + exiftool, read-only) judges each exported file from
+    the file itself: the old export rewrote only EXIF DateTimeOriginal/CreateDate (and QuickTime
+    Create/ModifyDate), so IFD0:ModifyDate, XMP/maker dates (local) and GPS / QuickTime track dates
+    (UTC) still say when it was taken. Verdicts: ok, shifted, name_is_utc, no_date, mismatch,
+    unknown, unclear. Tested on 4 synthetic files only (one of each of the first four); NOT yet run
+    on real exports.
+  - BLOCKED: Fathom cannot reach the QNAP (SSH key refused, nothing mounted); Maelstrom has only
+    the Roms share mapped. Ways in: mount the Pix share read-only on Fathom, or run the script
+    inside the `mediaparser` container on the QNAP (it has Python + exiftool and mounts Pix at
+    `/media` read-only), or map the share on Maelstrom.
+- `.planning/HANDOFF-MAELSTROM.md` written for a Maelstrom session: Windows portable build (job 1)
+  and, if asked, the QNAP scan (job 2). Fathom reaches Maelstrom with `ssh maelstrom`.
