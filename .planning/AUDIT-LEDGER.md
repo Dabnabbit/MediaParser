@@ -231,3 +231,19 @@ NEXT browser checks: keep/discard flows + confirm dialogs, stage unlock (padlock
 Similar stage, Unreviewed date chooser + Confirm & Next order, Save Date, selection model,
 bulk menus, tagging, folder drop, export + finalize, stopped export returning to review,
 pause/resume, video + HEIC.
+
+### Project moved to Fathom + Gitea (2026-12-10)
+- Gitea: private repo `dabentz/mediaparser`, remote name `local`
+  (ssh://git@gitea.lan:2222/Dabentz/mediaparser.git). All 7 branches pushed. GitHub stays `origin`
+  (main only; nothing from the audit has been pushed to GitHub).
+- Fathom (LXC 105, root@192.168.50.114): clone at /home/dab/Projects/MediaParser on
+  `feat/phase6-visual`. Claude memory copied to /root/.claude/projects/-home-dab-Projects-MediaParser/.
+- The Maelstrom checkout (/home/dab/Projects/MediaParser there) is now the OLD copy: do not edit it.
+- STILL NEEDED on Fathom before tests run natively: `python3.12-venv` (or uv) and `exiftool`
+  (apt; not installed, awaiting user OK). libmagic and ffmpeg are present.
+- Once working on Fathom: change `scripts/fathom-e2e.sh` to run locally (no ssh/rsync), delete
+  /root/mediaparser-test, /root/mediaparser-test-samples (move samples into the clone's ignored
+  TestImages or tests/), /root/mediaparser-e2e, and the `mediaparser-test` container/image.
+- TestImages/ (55 MB, git-ignored) was NOT copied; it is only on Maelstrom.
+- Gitea default branch may not be `main` (first branch pushed); set it in repo settings.
+- Update CLAUDE.md "Environment" (still says WSL2) after the move is confirmed.
