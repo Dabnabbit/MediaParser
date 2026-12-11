@@ -422,3 +422,9 @@ NOT DONE (Round 2 boards show these; the app does not have them yet)
   `/home/dab/Projects/MediaParser-winbuild` kept there for further Windows work.
   Windows build still open: the UI has not been opened in a Windows browser, and the review
   steps were skipped (export was forced through the API).
+- MERGED (2026-12-11, user: "merge and clean up"): `main` on Fathom and Gitea is 9f79ee4, by
+  fast-forward; it holds phases 1-6 and the Windows build. The seven phase/feature branches were
+  deleted on Gitea and here (tips recorded: phase1 221c6f6, phase2 597e630, phase3 fc8f07d,
+  phase4 1c463db, phase5 3729148, windows-build f6ab46c, phase6-visual 9f79ee4). GitHub `main`
+  (origin) was NOT pushed: that publishes the Docker image and needs the user's go-ahead.
+  New work: branch from `main`. Maelstrom's worktree and zip were left alone.
