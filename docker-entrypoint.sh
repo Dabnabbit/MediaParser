@@ -1,8 +1,10 @@
 #!/bin/bash
 set -e
 
-# Run database migrations if alembic is configured
-if [ -f alembic.ini ]; then
+# Run database migrations if alembic is configured.
+# The web and worker containers share one database volume and start together;
+# only one of them may migrate. The worker sets SKIP_MIGRATIONS=1.
+if [ -f alembic.ini ] && [ -z "$SKIP_MIGRATIONS" ]; then
     DB_PATH="instance/mediaparser.db"
 
     # Check if alembic has been initialized (version table exists and has rows)

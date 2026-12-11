@@ -1206,7 +1206,7 @@ def finalize_job(job_id):
     # Export job only has reviewed files; import job also has discarded/failed files.
     all_files = {f.id: f for f in export_job.files}
     if import_job_id:
-        import_job_for_cleanup = Job.query.get(import_job_id)
+        import_job_for_cleanup = db.session.get(Job, import_job_id)
         if import_job_for_cleanup:
             for f in import_job_for_cleanup.files:
                 all_files.setdefault(f.id, f)
@@ -1322,7 +1322,9 @@ def finalize_job(job_id):
             deleted = Job.query.filter(Job.id.in_(job_ids_to_delete)).delete(synchronize_session=False)
             stats['db_records_deleted'] += deleted
 
-            # Setting for import root
+            # Per-job settings: runner tokens and the import root
+            for jid in job_ids_to_delete:
+                Setting.query.filter(Setting.key == f'job_{jid}_runner').delete(synchronize_session=False)
             if import_job_id:
                 Setting.query.filter(Setting.key == f'job_{import_job_id}_import_root').delete(synchronize_session=False)
 

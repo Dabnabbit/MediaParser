@@ -6,9 +6,10 @@ Each task that needs database access must create its own Flask application conte
 """
 from datetime import datetime, timezone
 from typing import Optional
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor, FIRST_COMPLETED, wait
 from pathlib import Path
 import os
+import uuid
 import logging
 
 from huey_config import huey
@@ -33,7 +34,72 @@ def get_app():
     Must be called inside task to avoid import-time side effects.
     """
     from app import create_app
-    return create_app()
+
+    # Same resolution as run.py, so the worker matches the web process
+    config_name = os.environ.get('FLASK_ENV', 'development')
+    if config_name not in ('development', 'production'):
+        config_name = 'development'
+    return create_app(config_name)
+
+
+THUMBNAIL_EXTENSIONS = {'.jpg', '.jpeg', '.png', '.gif', '.heic', '.heif', '.mp4', '.mov', '.avi', '.mkv'}
+
+# Job states a queued task is allowed to pick up. Anything else (cancelled,
+# paused before the task started, already finished) is left untouched.
+STARTABLE_STATES = (JobStatus.PENDING, JobStatus.RUNNING)
+
+
+def _runner_key(job_id: int) -> str:
+    return f'job_{job_id}_runner'
+
+
+def _claim_job(db, job_id: int) -> str:
+    """
+    Mark this task as the job's current runner and return its token.
+
+    A paused task may still be winding down when the user resumes and a new
+    task starts. The newest task owns the job; older ones notice the token
+    changed (see _still_runner) and stop without writing anything further.
+    """
+    from app.models import Setting
+
+    token = uuid.uuid4().hex
+    setting = Setting.query.filter_by(key=_runner_key(job_id)).first()
+    if setting:
+        setting.value = token
+    else:
+        db.session.add(Setting(key=_runner_key(job_id), value=token))
+    db.session.commit()
+    return token
+
+
+def _still_runner(db, job_id: int, token: str) -> bool:
+    """Whether this task is still the job's current runner."""
+    from app.models import Setting
+
+    value = db.session.execute(
+        db.select(Setting.value).where(Setting.key == _runner_key(job_id))
+    ).scalar()
+    return value == token
+
+
+def _release_job(db, job_id: int, token: str):
+    """Drop the runner token if it is still ours."""
+    from app.models import Setting
+
+    Setting.query.filter_by(key=_runner_key(job_id), value=token).delete()
+    db.session.commit()
+
+
+def _mark_job_failed(db, job_id: int, error: Exception):
+    """Record a task-level failure. The session may be unusable, so reset it first."""
+    db.session.rollback()
+    job = db.session.get(Job, job_id)
+    if job is not None:
+        job.status = JobStatus.FAILED
+        job.error_message = str(error)[:500]  # Truncate long errors
+        job.completed_at = datetime.now(timezone.utc)
+        db.session.commit()
 
 
 def _should_halt_job(processed: int, errors: int, threshold: float, min_sample: int) -> bool:
@@ -125,51 +191,45 @@ def _mark_duplicate_groups(db, job):
     db.session.flush()
 
 
-@huey.task(retries=2, retry_delay=30)
+@huey.task()
 def process_import_job(job_id: int) -> dict:
     """
     Process an import job with multi-threaded file processing.
 
-    Implements complete file processing pipeline:
-    1. Fetch job and associated files from database
-    2. Update job status to RUNNING
-    3. Process files in parallel using ThreadPoolExecutor
-    4. Update File records with extracted metadata
-    5. Track progress and handle errors with threshold
-    6. Support pause/cancel during processing
-    7. Update job status to COMPLETED or FAILED
+    Pipeline:
+    1. Claim the job (refused if it was cancelled, paused or already finished)
+    2. Process unprocessed files in a thread pool, a bounded number at a time
+    3. Record results, track progress, enforce the error threshold
+    4. On pause/cancel/halt: stop handing out files, record what is in flight, return
+    5. Detect duplicates and mark the job COMPLETED
 
-    Args:
-        job_id: ID of the Job record to process
+    Not retried automatically: a failed job stays FAILED until the user acts.
 
     Returns:
-        Dictionary with result info:
-        {
-            'job_id': int,
-            'status': str,
-            'processed': int,
-            'errors': int (if any)
-        }
+        Dict with 'job_id', 'status', 'processed' and, when relevant, 'errors'
     """
     app = get_app()
 
     with app.app_context():
         from app import db
 
-        # Fetch job
         job = db.session.get(Job, job_id)
         if job is None:
             logger.error(f"Job {job_id} not found")
             return {'error': f'Job {job_id} not found'}
 
+        if job.status not in STARTABLE_STATES:
+            logger.info(f"Job {job_id} is {job.status.value}; not starting")
+            return {'job_id': job_id, 'status': job.status.value, 'processed': job.progress_current}
+
+        token = _claim_job(db, job_id)
+
         # Check if this is a resume (job already has started_at)
         is_resume = job.started_at is not None
 
-        # Update to RUNNING
         job.status = JobStatus.RUNNING
         if not is_resume:
             job.started_at = datetime.now(timezone.utc)
-            job.error_count = 0
         db.session.commit()
 
         try:
@@ -177,29 +237,23 @@ def process_import_job(job_id: int) -> dict:
             all_files = sorted(job.files, key=lambda f: f.original_filename)
             job.progress_total = len(all_files)
 
-            # Filter to only unprocessed files (no sha256 hash yet)
-            files = [f for f in all_files if f.file_hash_sha256 is None]
+            # A file is done once it has a hash (success) or an error (failed).
+            # Failed files are not retried on resume, so errors are counted once.
+            files = [
+                f for f in all_files
+                if f.file_hash_sha256 is None and f.processing_error is None
+            ]
+            error_count = sum(1 for f in all_files if f.processing_error is not None)
+            processed_count = len(all_files) - len(files)
 
-            # Track how many were already processed (for resume)
-            already_processed = len(all_files) - len(files)
-            if already_processed > 0:
-                logger.info(f"Job {job_id} RESUME: {already_processed}/{len(all_files)} have sha256, {len(files)} remaining")
-                job.progress_current = already_processed
-            else:
-                logger.info(f"Job {job_id} START: {len(all_files)} files to process")
-
+            job.progress_current = processed_count
+            job.error_count = error_count
             db.session.commit()
 
-            if len(files) == 0:
-                logger.warning(f"Job {job_id} has no files to process")
-                job.status = JobStatus.COMPLETED
-                job.completed_at = datetime.now(timezone.utc)
-                db.session.commit()
-                return {
-                    'job_id': job_id,
-                    'status': 'completed',
-                    'processed': 0
-                }
+            if processed_count > 0:
+                logger.info(f"Job {job_id} RESUME: {processed_count}/{len(all_files)} done, {len(files)} remaining")
+            else:
+                logger.info(f"Job {job_id} START: {len(all_files)} files to process")
 
             # Get processing configuration
             max_workers = app.config.get('WORKER_THREADS') or os.cpu_count() or 1
@@ -212,142 +266,151 @@ def process_import_job(job_id: int) -> dict:
                 thumbnails_dir = Path(app.config['UPLOAD_FOLDER']).parent / 'thumbnails'
                 thumbnails_dir.mkdir(parents=True, exist_ok=True)
 
-            import time
-            task_start = time.time()
             logger.info(f"Processing {len(files)} files with {max_workers} workers")
 
-            # Track processing state (offset by already processed for resume)
-            processed_count = already_processed
-            error_count = job.error_count or 0
             pending_updates = []  # Batch updates for performance
+            # Plain values, so worker threads never touch ORM objects
+            queue = [(f.id, f.storage_path, f.original_filename) for f in files]
+            files_by_id = {f.id: f for f in files}
+            next_index = 0
+            in_flight = {}  # future -> file id
+            stop_status = None  # 'paused' / 'cancelled' / 'halted' / 'superseded'
 
-            # Process files in parallel
-            with ThreadPoolExecutor(max_workers=max_workers) as executor:
-                # Collect file paths first (avoid lazy loading during submit)
-                collect_start = time.time()
-                file_paths = [(f, f.storage_path, f.original_filename) for f in files]
-                logger.info(f"File paths collected in {time.time() - collect_start:.3f}s")
+            def record(future):
+                """Apply one finished file's result. Returns True if the job must halt."""
+                nonlocal processed_count, error_count
+                file_obj = files_by_id[in_flight.pop(future)]
+                result = future.result()
+                processed_count += 1
 
-                # Submit all files to thread pool
-                submit_start = time.time()
-                future_to_file = {
-                    executor.submit(
-                        process_single_file,
-                        path,
-                        min_year,
-                        default_tz,
-                        original_name
-                    ): file_obj
-                    for file_obj, path, original_name in file_paths
-                }
-                logger.info(f"Tasks submitted in {time.time() - submit_start:.3f}s")
+                job.progress_current = processed_count
+                job.current_filename = file_obj.original_filename
 
-                # Process results as they complete
-                first_result = True
-                for future in as_completed(future_to_file):
-                    if first_result:
-                        logger.info(f"First result received {time.time() - task_start:.3f}s after task start")
-                        first_result = False
-                    file_obj = future_to_file[future]
+                if result['status'] == 'error':
+                    error_count += 1
+                    job.error_count = error_count
+                    file_obj.processing_error = result.get('error') or 'Unknown error'
+                    logger.error(
+                        f"File processing error [{error_count}/{processed_count}]: "
+                        f"{file_obj.original_filename} - {file_obj.processing_error}"
+                    )
+                    return _should_halt_job(processed_count, error_count, ERROR_THRESHOLD, MIN_SAMPLE_SIZE)
 
-                    # Get processing result
-                    result = future.result()
-                    processed_count += 1
-
-                    # Update progress tracking
-                    job.progress_current = processed_count
-                    job.current_filename = file_obj.original_filename
-
-                    # Commit progress frequently for responsive UI
-                    if processed_count <= 20 or processed_count % 5 == 0:
-                        db.session.commit()
-
-                    if result['status'] == 'error':
-                        # Track error on file and job
-                        error_count += 1
-                        job.error_count = error_count
-                        file_obj.processing_error = result.get('error', 'Unknown error')
-                        logger.error(
-                            f"File processing error [{error_count}/{processed_count}]: "
-                            f"{file_obj.original_filename} - {result['error']}"
-                        )
-
-                        # Check error threshold
-                        if _should_halt_job(processed_count, error_count, ERROR_THRESHOLD, MIN_SAMPLE_SIZE):
-                            error_rate = error_count / processed_count
-                            job.status = JobStatus.HALTED
-                            job.error_message = (
-                                f"Error rate {error_count}/{processed_count} "
-                                f"({error_rate:.1%}) exceeded {ERROR_THRESHOLD:.1%} threshold"
-                            )
-                            job.completed_at = datetime.now(timezone.utc)
-                            db.session.commit()
-                            logger.error(f"Job {job_id} halted due to error threshold")
-                            return {
-                                'job_id': job_id,
-                                'status': 'halted',
-                                'processed': processed_count,
-                                'errors': error_count
-                            }
+                thumbnail_path = None
+                file_path = Path(file_obj.storage_path or file_obj.original_path)
+                if file_path.suffix.lower() in THUMBNAIL_EXTENSIONS:
+                    thumb_path = generate_thumbnail(
+                        source_path=file_path,
+                        thumb_dir=thumbnails_dir,
+                        size='medium',
+                        file_id=file_obj.id
+                    )
+                    if thumb_path:
+                        thumbnail_path = str(thumb_path.relative_to(thumbnails_dir.parent))
                     else:
-                        # Generate thumbnail for images
-                        thumbnail_path = None
-                        file_path = Path(file_obj.storage_path or file_obj.original_path)
-                        if file_path.suffix.lower() in {'.jpg', '.jpeg', '.png', '.gif', '.heic', '.heif', '.mp4', '.mov', '.avi', '.mkv'}:
-                            thumb_path = generate_thumbnail(
-                                source_path=file_path,
-                                thumb_dir=thumbnails_dir,
-                                size='medium',
-                                file_id=file_obj.id
-                            )
-                            if thumb_path:
-                                thumbnail_path = str(thumb_path.relative_to(thumbnails_dir.parent))
-                            else:
-                                logger.warning(f"Thumbnail generation failed for {file_obj.original_filename}")
+                        logger.warning(f"Thumbnail generation failed for {file_obj.original_filename}")
 
-                        # Queue file update for batch commit
-                        pending_updates.append({
-                            'file_id': file_obj.id,
-                            'result': result,
-                            'thumbnail_path': thumbnail_path
-                        })
+                pending_updates.append({
+                    'file_id': file_obj.id,
+                    'result': result,
+                    'thumbnail_path': thumbnail_path
+                })
+                return False
 
-                    # Batch commit for performance
+            with ThreadPoolExecutor(max_workers=max_workers) as executor:
+                while True:
+                    # Keep a bounded number of files in flight. Submitting
+                    # everything up front would make pause and cancel wait
+                    # for the whole job to finish.
+                    while stop_status is None and next_index < len(queue) and len(in_flight) < max_workers * 2:
+                        file_id, path, original_name = queue[next_index]
+                        next_index += 1
+                        future = executor.submit(
+                            process_single_file, path, min_year, default_tz, original_name
+                        )
+                        in_flight[future] = file_id
+
+                    if not in_flight:
+                        break
+
+                    done, _ = wait(list(in_flight), return_when=FIRST_COMPLETED)
+
+                    if stop_status == 'superseded':
+                        # Another task owns the job now; it will redo these files
+                        for future in done:
+                            in_flight.pop(future)
+                        continue
+
+                    for future in done:
+                        if record(future) and stop_status is None:
+                            stop_status = 'halted'
+
                     if len(pending_updates) >= BATCH_COMMIT_SIZE:
                         _commit_pending_updates(db, pending_updates)
                         pending_updates = []
-                        db.session.commit()
+                    db.session.commit()
 
-                    # Check for cancellation/pause AFTER processing each result
-                    db.session.refresh(job)
-                    if job.status in (JobStatus.CANCELLED, JobStatus.PAUSED):
-                        if pending_updates:
-                            _commit_pending_updates(db, pending_updates)
-                        job.progress_current = processed_count
-                        db.session.commit()
-                        logger.info(f"Job {job_id} {job.status.value} at {processed_count}/{job.progress_total}")
-                        return {
-                            'job_id': job_id,
-                            'status': job.status.value,
-                            'processed': processed_count
-                        }
+                    if stop_status is None:
+                        # Pick up pause/cancel requests and newer runners
+                        db.session.refresh(job)
+                        if not _still_runner(db, job_id, token):
+                            stop_status = 'superseded'
+                            pending_updates = []
+                        elif job.status in (JobStatus.CANCELLED, JobStatus.PAUSED):
+                            stop_status = job.status.value
 
-            # Commit any remaining pending updates
+            if stop_status == 'superseded':
+                db.session.rollback()
+                logger.info(f"Job {job_id}: a newer task took over; this one is stopping")
+                return {'job_id': job_id, 'status': 'superseded', 'processed': processed_count}
+
+            # Everything that finished is kept, whatever the reason for stopping
             if pending_updates:
                 _commit_pending_updates(db, pending_updates)
+            job.progress_current = processed_count
+            db.session.commit()
+
+            if stop_status == 'halted':
+                error_rate = error_count / processed_count
+                job.status = JobStatus.HALTED
+                job.error_message = (
+                    f"Error rate {error_count}/{processed_count} "
+                    f"({error_rate:.1%}) exceeded {ERROR_THRESHOLD:.1%} threshold"
+                )
+                job.completed_at = datetime.now(timezone.utc)
+                db.session.commit()
+                _release_job(db, job_id, token)
+                logger.error(f"Job {job_id} halted due to error threshold")
+                return {
+                    'job_id': job_id,
+                    'status': 'halted',
+                    'processed': processed_count,
+                    'errors': error_count
+                }
+
+            if stop_status in ('paused', 'cancelled'):
+                _release_job(db, job_id, token)
+                logger.info(f"Job {job_id} {stop_status} at {processed_count}/{job.progress_total}")
+                return {
+                    'job_id': job_id,
+                    'status': stop_status,
+                    'processed': processed_count
+                }
 
             # Detect and mark duplicate groups based on SHA256 hash
             _mark_duplicate_groups(db, job)
 
-            # Detect perceptual duplicates (near-matches via dHash comparison)
+            # Detect perceptual duplicates (near-matches via pHash comparison)
             detect_perceptual_duplicates(job.files)
 
-            # Finalize job - ensure progress reflects actual count
+            # A pause or cancel that arrived during duplicate detection is too
+            # late to act on: the work is done, so the job completes.
             job.status = JobStatus.COMPLETED
             job.completed_at = datetime.now(timezone.utc)
             job.current_filename = None
-            job.progress_current = processed_count  # Ensure final count is saved
+            job.progress_current = processed_count
             db.session.commit()
+            _release_job(db, job_id, token)
             logger.info(
                 f"Job {job_id} completed successfully: "
                 f"{processed_count} files processed, {error_count} errors"
@@ -361,14 +424,8 @@ def process_import_job(job_id: int) -> dict:
             }
 
         except Exception as e:
-            # Mark failed
-            job.status = JobStatus.FAILED
-            job.error_message = str(e)[:500]  # Truncate long errors
-            job.completed_at = datetime.now(timezone.utc)
-            db.session.commit()
             logger.error(f"Job {job_id} failed with exception: {e}", exc_info=True)
-
-            # Re-raise so Huey handles retry
+            _mark_job_failed(db, job_id, e)
             raise
 
 
@@ -399,7 +456,7 @@ def enqueue_import_job(job_id: int) -> str:
     return result.id  # Huey task ID
 
 
-@huey.task(retries=2, retry_delay=30)
+@huey.task()
 def process_export_job(job_id: int) -> dict:
     """
     Process an export job by copying non-discarded files to organized output directories.
@@ -444,6 +501,12 @@ def process_export_job(job_id: int) -> dict:
         if job is None:
             logger.error(f"Export job {job_id} not found")
             return {'error': f'Job {job_id} not found'}
+
+        if job.status not in STARTABLE_STATES:
+            logger.info(f"Export job {job_id} is {job.status.value}; not starting")
+            return {'job_id': job_id, 'status': job.status.value, 'processed': job.progress_current}
+
+        token = _claim_job(db, job_id)
 
         # Check if this is a resume (job already has started_at)
         is_resume = job.started_at is not None
@@ -504,6 +567,7 @@ def process_export_job(job_id: int) -> dict:
                 job.status = JobStatus.COMPLETED
                 job.completed_at = datetime.now(timezone.utc)
                 db.session.commit()
+                _release_job(db, job_id, token)
                 return {
                     'job_id': job_id,
                     'status': 'completed',
@@ -595,6 +659,7 @@ def process_export_job(job_id: int) -> dict:
                         )
                         job.completed_at = datetime.now(timezone.utc)
                         db.session.commit()
+                        _release_job(db, job_id, token)
                         logger.error(f"Export job {job_id} halted due to error threshold")
                         return {
                             'job_id': job_id,
@@ -609,12 +674,15 @@ def process_export_job(job_id: int) -> dict:
                     pending_updates = []
 
                 # Check for cancellation/pause AFTER processing each file
+                db.session.commit()
                 db.session.refresh(job)
+                if not _still_runner(db, job_id, token):
+                    logger.info(f"Export job {job_id}: a newer task took over; this one is stopping")
+                    return {'job_id': job_id, 'status': 'superseded', 'processed': processed_count}
                 if job.status in (JobStatus.CANCELLED, JobStatus.PAUSED):
-                    if pending_updates:
-                        db.session.commit()
                     job.progress_current = processed_count
                     db.session.commit()
+                    _release_job(db, job_id, token)
                     logger.info(f"Export job {job_id} {job.status.value} at {processed_count}/{job.progress_total}")
                     return {
                         'job_id': job_id,
@@ -637,6 +705,7 @@ def process_export_job(job_id: int) -> dict:
                     f"could not be updated (see worker log)"
                 )
             db.session.commit()
+            _release_job(db, job_id, token)
             logger.info(
                 f"Export job {job_id} completed successfully: "
                 f"{processed_count} files exported, {error_count} errors, "
@@ -652,14 +721,8 @@ def process_export_job(job_id: int) -> dict:
             }
 
         except Exception as e:
-            # Mark failed
-            job.status = JobStatus.FAILED
-            job.error_message = str(e)[:500]  # Truncate long errors
-            job.completed_at = datetime.now(timezone.utc)
-            db.session.commit()
             logger.error(f"Export job {job_id} failed with exception: {e}", exc_info=True)
-
-            # Re-raise so Huey handles retry
+            _mark_job_failed(db, job_id, e)
             raise
 
 
