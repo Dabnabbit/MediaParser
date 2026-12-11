@@ -118,3 +118,17 @@ stacked (each phase branches from the previous one) and unpushed unless noted.
   tight loop and can starve the web process's pause/cancel write (SQLite busy
   retry is not fair). Not seen with real files; tests use a 10ms fake. If it
   shows up in practice, commit progress less often.
+
+## Workflow redesign proposal (2026-12-10, awaiting user decision)
+User asked for an honest assessment of the review workflow and dark mockups of a better one.
+Proposal (canvas page "Proposed workflow", same link as above): review by exception.
+- Overview after import: "N ready, nothing needed" + three queues (Look-alikes, Unsure
+  dates, Problems) + "Handled automatically" list with undo
+- Look-alikes: one group at a time, suggested keeper, keyboard keys, undo, up-next strip
+- Unsure dates: decided per batch (grouped by source folder), not per file
+- Export: available any time for the ready set; rest stays in queues
+- Exact (byte-identical) copies auto-resolved, undoable
+Canvas page "Visual directions" also has, per style, the layered workflow bar kept (x1)
+and a stepper + tabs alternative (x2). User has NOT yet chosen a style or the workflow.
+Backend this needs: auto-accept high-confidence timestamps, auto-resolve exact groups,
+batch grouping for low-confidence files, incremental export.
